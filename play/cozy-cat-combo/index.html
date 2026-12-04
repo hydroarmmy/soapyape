@@ -289,6 +289,9 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
   <header class="top">
     <div class="brand"><img id="logo" alt=""><h1>Meow Match</h1></div>
     <div class="tools">
+      <button class="icon-btn" id="toHome" type="button" aria-label="กลับเมนูหลัก">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11.5L12 4l8.5 7.5"/><path d="M6 10v9.5h4.5v-5h3v5H18V10"/></svg>
+      </button>
       <button class="icon-btn" id="toMap" type="button" aria-label="กลับไปแผนที่">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4L3 6.5v13L9 17l6 2.5 6-2.5v-13L15 7z"/><path d="M9 4v13M15 7v12.5"/></svg>
       </button>
@@ -1671,6 +1674,7 @@ $('mStart').addEventListener('click',()=>{ctx();show('map');});
 $('mSet').addEventListener('click',openSettings);
 $('mExit').addEventListener('click',openExit);
 $('mapBack').addEventListener('click',()=>show('home'));
+$('toHome').addEventListener('click',()=>show('home'));
 $('mapShop').addEventListener('click',openShop);
 $('toMap').addEventListener('click',()=>leaveGame('map'));
 $('gSet').addEventListener('click',openSettings);
