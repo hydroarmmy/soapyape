@@ -50,3 +50,14 @@
   .sec h3::before{position:static;flex:none;width:30px;height:30px}
   .doc-top{justify-content:center}
 }
+
+/* Play Online list */
+.playlist{list-style:none;margin:0;padding:14px 0 0;display:grid;gap:16px}
+.playitem{display:grid;grid-template-columns:minmax(0,260px) 1fr;gap:16px;align-items:center;padding:12px;background:#fdebc8;border:3px solid #e3c9a1;border-radius:8px}
+.pthumb{display:block;border:3px solid var(--wood);border-radius:6px;overflow:hidden;line-height:0}
+.pthumb img{width:100%;height:auto;image-rendering:pixelated}
+.pthumb:hover img{filter:brightness(1.08)}
+.pinfo h2{margin:0 0 4px;font-family:"Pixelify Sans","Noto Sans Thai",sans-serif;font-size:22px;color:#5c312d}
+.pinfo p{margin:0 0 10px;font-size:15px}
+.pinfo .mailbtn{padding:6px 28px}
+@media (max-width:600px){.playitem{grid-template-columns:1fr}}
