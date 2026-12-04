@@ -1683,6 +1683,7 @@ function openSettings(){
      }});
   resetArm=arm;
 }
+let S_BYE=0;
 function openExit(){
   openModal('<h2>ออกจากเกมใช่ไหม</h2><p class="minfo2">ความคืบหน้าถูกบันทึกไว้แล้ว</p>'+
     '<div class="btns"><button type="button" class="btn danger" data-act="exit">ออกจากเกม</button><button type="button" class="btn ghost" data-act="close">กลับไปเล่น</button></div>',
@@ -1690,6 +1691,8 @@ function openExit(){
       closeModal();
       try{window.close();}catch(e){}
       $('byecat').src=IMGS[3];show('bye');
+      let onSite=false;try{onSite=/(^|\.)soapyape\.com$/i.test(location.hostname);}catch(e){}
+      if(onSite){clearTimeout(S_BYE);S_BYE=setTimeout(()=>{location.href='https://www.soapyape.com/';},900);}
     }});
 }
 
@@ -1701,7 +1704,7 @@ $('toHome').addEventListener('click',()=>show('home'));
 $('mapShop').addEventListener('click',openShop);
 $('toMap').addEventListener('click',()=>leaveGame('map'));
 $('gSet').addEventListener('click',openSettings);
-$('byeBack').addEventListener('click',()=>show('home'));
+$('byeBack').addEventListener('click',()=>{clearTimeout(S_BYE);show('home');});
 
 $('fin').addEventListener('click',finishLevel);
 $('restart').addEventListener('click',()=>{if(!busy||ended)startLevel(level,true);});
