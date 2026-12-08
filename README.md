@@ -35,3 +35,6 @@ Build command: empty · Output directory: `/` · add custom domain `soapyape.com
 - `/apps/privacy/` — all mobile apps; one section per app with an anchor (`#hellomonday`, `#hello2days`, `#sawasdee-tamwan`; English: `-en` suffix)
 - `/games/privacy/` — all games
 - Never rename or delete a URL that a Play Store listing points to.
+
+## Terms of Service
+- `/terms/` — one page for the website, all apps and games (Thai + English). Linked from Play Console → App content for each app. Never rename this URL.

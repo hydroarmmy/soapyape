@@ -16,6 +16,8 @@ window.SOAPYAPE_SEARCH = [
     desc: "Privacy policy for SoapyApe mobile apps", keywords: ["privacy", "apps", "นโยบายความเป็นส่วนตัว", "แอป", "admob", "hellomonday", "สวัสดีตอนเช้า"] },
   { title: "Game Privacy Policy", type: "Page", url: "/games/privacy/", external: false,
     desc: "Privacy policy for SoapyApe games", keywords: ["privacy", "games", "นโยบายความเป็นส่วนตัว", "เกม"] },
+  { title: "Terms of Service", type: "Page", url: "/terms/", external: false,
+    desc: "Terms of Service for SoapyApe website, apps and games", keywords: ["terms", "terms of service", "tos", "ข้อกำหนด", "ข้อกำหนดการให้บริการ", "เงื่อนไข"] },
   { title: "Home", type: "Page", url: "/", external: false,
     desc: "SoapyApe home page", keywords: ["หน้าแรก", "soapyape", "main"] }
 ];
