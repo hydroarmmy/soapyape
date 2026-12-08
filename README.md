@@ -32,9 +32,12 @@ Build command: empty · Output directory: `/` · add custom domain `soapyape.com
 
 ## Privacy pages
 - `/privacy/` — website (keeps the old per-app section for apps already submitted with this URL)
-- `/apps/privacy/` — all mobile apps; one section per app with an anchor (`#hellomonday`, `#hello2days`, `#sawasdee-tamwan`; English: `-en` suffix)
+- `/apps/privacy/` — all mobile apps; one section per app with an anchor (`#hellomonday`, `#hello2days`, `#sawasdee-tamwan`, `#sonavelle`; English: `-en` suffix)
 - `/games/privacy/` — all games
 - Never rename or delete a URL that a Play Store listing points to.
+
+## app-ads.txt
+- `/app-ads.txt` — AdMob authorized sellers, one AdMob account (pub-1191923210487951) for all apps and games. Served as text/plain via `_headers`. Never delete it.
 
 ## Terms of Service
 - `/terms/` — one page for the website, all apps and games (Thai + English). Linked from Play Console → App content for each app. Never rename this URL.
