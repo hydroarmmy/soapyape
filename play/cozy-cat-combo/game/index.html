@@ -224,7 +224,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .node.lock{color:#fff;text-shadow:0 1px 0 rgba(70,60,80,.6);cursor:default}
 @keyframes pulse{50%{transform:translate(-50%,calc(-50% - 3px))}}
 .nstars{position:absolute;transform:translateX(-50%);display:flex;gap:2px;pointer-events:none;z-index:2}
-.selfpl{position:absolute;z-index:5;pointer-events:none;width:42px;height:42px;transform:translate(-50%,-50%)}.selfpl img{width:42px;height:42px;image-rendering:pixelated;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4));animation:bob 1.2s ease-in-out infinite}.selfpl i{position:absolute;left:50%;bottom:100%;margin-bottom:10px;transform:translateX(-50%);font-style:normal;font-weight:700;font-size:11px;line-height:1.2;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#ffe36b;color:#1d2f55;border-radius:5px;padding:1px 6px;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.selfpl{position:absolute;z-index:5;pointer-events:none;width:42px;height:42px;transform:translate(-50%,-100%);margin-top:-24px}.selfpl img{width:42px;height:42px;image-rendering:pixelated;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4));animation:selfhop .9s ease-in-out infinite}.selfpl i{position:absolute;left:50%;bottom:100%;margin-bottom:4px;transform:translateX(-50%);font-style:normal;font-weight:700;font-size:11px;line-height:1.2;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#ffe36b;color:#1d2f55;border-radius:5px;padding:1px 6px;box-shadow:0 1px 2px rgba(0,0,0,.3)}
 .dot{position:absolute;width:10px;height:9px;transform:translate(-50%,-50%);image-rendering:pixelated;pointer-events:none}
 .zone{position:absolute;left:50%;transform:translateX(-50%);padding:0 4px;font-weight:700;font-size:14px;line-height:14px;white-space:nowrap;z-index:1;color:var(--ink)}
 .mapbar h2{flex:1;margin:0;font-size:20px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -234,6 +234,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .zbg{position:absolute;left:0;right:0;bottom:0;background:#a6e05a center bottom/auto 100% no-repeat;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 14%);mask-image:linear-gradient(to bottom,transparent 0,#000 14%);pointer-events:none}
 .mapcanvas>svg{position:absolute;left:0;top:0;pointer-events:none}
 .nstars{position:absolute;transform:translateX(-50%);display:flex;gap:1px;pointer-events:none;z-index:2}
+@keyframes selfhop{0%,100%{transform:translateY(0)}45%{transform:translateY(-12px)}}
 @keyframes bob{50%{transform:translateY(-6px)}}
 .stoast{position:fixed;left:50%;bottom:calc(max(24px,env(safe-area-inset-bottom,0px)) + 56px);transform:translate(-50%,10px);background:var(--ink);color:#fff;padding:9px 16px;border-radius:14px;font-size:15px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:70;max-width:86vw;text-align:center}
 .stoast.on{opacity:1;transform:translate(-50%,0)}
