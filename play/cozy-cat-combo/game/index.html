@@ -430,7 +430,7 @@ function persist(){try{localStorage.setItem(KEY,JSON.stringify(P));}catch(e){}}
 /* ---------- online leaderboard (soapyape.com only) ---------- */
 const LB=(function(){
   let on=false;try{on=/(^|\.)soapyape\.com$/i.test(location.hostname);}catch(e){}
-  const NK='meow-name-v1',IK='meow-pid-v1';
+  const NK='meow-name-v1',IK='meow-pid-v1',SK='meow-name-skip-v1';
   const get=k=>{try{return localStorage.getItem(k)||'';}catch(e){return '';}};
   const put=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
   let pid=get(IK);
@@ -439,7 +439,7 @@ const LB=(function(){
     put(IK,pid);
   }
   const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const mine=()=>{let st=0;for(const k in P.stars)st+=(P.stars[k]|0);const lvl=Math.min(LEVELS,Math.max(0,P.lvl-1));return {level:lvl,stars:Math.min(st,lvl*3)};};
+  const mine=()=>{let st=0;for(const k in P.stars)st+=(P.stars[k]|0);const lvl=Math.min(LEVELS,Math.max(1,P.lvl));return {level:lvl,stars:Math.min(st,lvl*3)};};
   const ERR={not_configured:'ระบบอันดับยังไม่เปิดใช้งาน',name_not_allowed:'ชื่อนี้ใช้ไม่ได้ ลองชื่ออื่นนะ',bad_name:'กรอกชื่อก่อนนะ',slow_down:'ส่งบ่อยเกินไป รอสักครู่แล้วลองใหม่',network:'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง'};
   const st=document.createElement('style');
   st.textContent='.lbl{list-style:none;margin:6px 0;padding:0;max-height:42vh;overflow:auto;display:grid;gap:5px;text-align:left}'+
@@ -448,54 +448,66 @@ const LB=(function(){
     '.lbl .sc{font-size:13px;opacity:.85;white-space:nowrap}.lbname{width:100%;font:inherit;font-size:18px;padding:10px 12px;border-radius:14px;border:2px solid var(--paper-edge);margin:8px 0;text-align:center}'+
     '.lbmsg{min-height:20px;margin:4px 0;font-size:14px}';
   document.head.appendChild(st);
-  const myLine=m=>m?'<p class="minfo2">อันดับของคุณ: #'+m.rank+' · '+esc(m.name)+' · ด่าน '+m.level+' · ดาว '+m.stars+'</p>':'';
-  function list(d,msg){
-    const rows=(d.top||[]).map((r,i)=>'<li'+(d.me&&d.me.name===r.name&&d.me.level===r.level&&d.me.stars===r.stars?' class="me"':'')+'><b>'+(i+1)+'</b><span class="nm">'+esc(r.name)+'</span><span class="sc">ด่าน '+r.level+' · ★'+r.stars+'</span></li>').join('');
-    openModal('<h2>อันดับผู้เล่น</h2><p class="minfo2">จัดอันดับจากด่านสูงสุดที่ผ่าน ถ้าเท่ากันดูจากดาวรวม</p>'+
-      (rows?'<ul class="lbl">'+rows+'</ul>':'<p class="minfo2">ยังไม่มีใครส่งอันดับ เป็นคนแรกเลย!</p>')+
-      (msg?'<p class="lbmsg">'+msg+'</p>':'')+myLine(d.me)+
-      '<div class="btns"><button type="button" class="btn" data-act="send">ส่งอันดับของฉัน</button><button type="button" class="btn ghost" data-act="close">ปิด</button></div>',
-      {send:()=>form(),close:closeModal});
+  const name=()=>get(NK);
+  let lastSent='';
+  function tellParent(){try{if(window.parent&&window.parent!==window)window.parent.postMessage({type:'lb-refresh'},location.origin);}catch(e){}}
+  function send(nm){
+    const m=mine();
+    return fetch('/api/scores',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:pid,name:nm,level:m.level,stars:m.stars})})
+      .then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>{if(!ok)throw j;lastSent=nm+'|'+m.level+'|'+m.stars;tellParent();return j;});
   }
-  function open(msg){
+  // silent background sync after the player has set a name
+  function sync(){
+    if(!on||!name())return;
+    const m=mine();if(lastSent===name()+'|'+m.level+'|'+m.stars)return;
+    send(name()).catch(()=>{});
+  }
+  function nameForm(opts){
+    opts=opts||{};
+    const first=!!opts.first;
+    openModal('<h2>'+(first?'ตั้งชื่อเล่นก่อนเล่น':'ชื่อบนตารางอันดับ')+'</h2>'+
+      '<p class="minfo2">ชื่อจะแสดงบนตารางอันดับของเว็บ พร้อมด่านที่คุณเล่นถึง และอัปเดตให้อัตโนมัติ</p>'+
+      '<input class="lbname" id="lbName" maxlength="16" autocomplete="nickname" placeholder="ชื่อเล่น (ไม่เกิน 16 ตัวอักษร)" value="'+esc(name())+'">'+
+      '<p class="lbmsg" id="lbMsg">'+(opts.err?esc(opts.err):'อย่าใส่ข้อมูลส่วนตัว เพราะทุกคนเห็นชื่อนี้')+'</p>'+
+      '<div class="btns"><button type="button" class="btn" data-act="go">'+(first?'เริ่มเล่น':'บันทึก')+'</button>'+
+      '<button type="button" class="btn ghost" data-act="skip">'+(first?'ข้าม (ไม่ขึ้นอันดับ)':'ยกเลิก')+'</button></div>',
+      {go:()=>{
+        const inp=document.getElementById('lbName');const nm=(inp?inp.value:'').trim();
+        if(!nm){nameForm({first,err:ERR.bad_name,done:opts.done});return;}
+        const msg=document.getElementById('lbMsg');if(msg)msg.textContent='กำลังบันทึก...';
+        send(nm).then(()=>{put(NK,nm);put(SK,'');closeModal();if(opts.done)opts.done();})
+          .catch(e=>{nameForm({first,err:ERR[e&&e.error]||ERR.network,done:opts.done});});
+      },skip:()=>{if(first)put(SK,'1');closeModal();if(opts.done)opts.done();}});
+    setTimeout(()=>{const i=document.getElementById('lbName');if(i)i.focus({preventScroll:true});},50);
+  }
+  function list(d){
+    const rows=(d.top||[]).map((r,i)=>'<li'+(d.me&&d.me.name===r.name&&d.me.level===r.level&&d.me.stars===r.stars?' class="me"':'')+'><b>'+(i+1)+'</b><span class="nm">'+esc(r.name)+'</span><span class="sc">ด่าน '+r.level+'</span></li>').join('');
+    openModal('<h2>อันดับผู้เล่น</h2><p class="minfo2">จัดอันดับจากด่านที่เล่นถึง ถ้าเท่ากันดูจากดาวรวม</p>'+
+      (rows?'<ul class="lbl">'+rows+'</ul>':'<p class="minfo2">ยังไม่มีใครบนตารางอันดับ เป็นคนแรกเลย!</p>')+
+      (d.me?'<p class="minfo2">อันดับของคุณ: #'+d.me.rank+' · '+esc(d.me.name)+' · ด่าน '+d.me.level+'</p>':'')+
+      '<div class="btns"><button type="button" class="btn" data-act="name">'+(name()?'เปลี่ยนชื่อ':'ตั้งชื่อเพื่อขึ้นอันดับ')+'</button><button type="button" class="btn ghost" data-act="close">ปิด</button></div>',
+      {name:()=>nameForm({done:()=>open()}),close:closeModal});
+  }
+  function open(){
     openModal('<h2>อันดับผู้เล่น</h2><p class="minfo2">กำลังโหลด...</p><div class="btns"><button type="button" class="btn ghost" data-act="close">ปิด</button></div>',{close:closeModal});
     fetch('/api/scores?id='+encodeURIComponent(pid),{cache:'no-store'}).then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>{
-      if(!ok)throw j;list(j,msg);
+      if(!ok)throw j;list(j);
     }).catch(e=>{
       openModal('<h2>อันดับผู้เล่น</h2><p class="minfo2">'+(ERR[e&&e.error]||ERR.network)+'</p><div class="btns"><button type="button" class="btn ghost" data-act="close">ปิด</button></div>',{close:closeModal});
     });
   }
-  function form(err){
-    const m=mine();
-    if(m.level<1){
-      openModal('<h2>ส่งอันดับ</h2><p class="minfo2">ผ่านด่านแรกก่อน แล้วค่อยมาส่งอันดับนะ</p><div class="btns"><button type="button" class="btn ghost" data-act="close">ปิด</button></div>',{close:closeModal});
-      return;
-    }
-    openModal('<h2>ส่งอันดับ</h2><p class="minfo2">ผ่านถึงด่าน '+m.level+' · ดาวรวม '+m.stars+'</p>'+
-      '<input class="lbname" id="lbName" maxlength="16" autocomplete="nickname" placeholder="ชื่อของคุณ (ไม่เกิน 16 ตัวอักษร)" value="'+esc(get(NK))+'">'+
-      '<p class="lbmsg" id="lbMsg">'+(err?esc(err):'ชื่อจะแสดงให้ทุกคนเห็น อย่าใส่ข้อมูลส่วนตัว')+'</p>'+
-      '<div class="btns"><button type="button" class="btn" data-act="go">ส่ง</button><button type="button" class="btn ghost" data-act="close">ยกเลิก</button></div>',
-      {go:()=>post(),close:closeModal});
-    setTimeout(()=>{const i=document.getElementById('lbName');if(i)i.focus({preventScroll:true});},50);
-  }
-  function post(){
-    const inp=document.getElementById('lbName');const name=(inp?inp.value:'').trim();
-    if(!name){form('กรอกชื่อก่อนนะ');return;}
-    put(NK,name);const m=mine();
-    const msg=document.getElementById('lbMsg');if(msg)msg.textContent='กำลังส่ง...';
-    fetch('/api/scores',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:pid,name,level:m.level,stars:m.stars})})
-      .then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>{
-        if(!ok)throw j;open('ส่งอันดับแล้ว!');
-      }).catch(e=>{
-        form(ERR[e&&e.error]||ERR.network);
-      });
+  // called when the player taps Start: ask for a nickname once
+  function gate(go){
+    if(!on||name()||get(SK)==='1'){go();return;}
+    nameForm({first:true,done:go});
   }
   if(on){
     const b=document.createElement('button');b.type='button';b.className='mbtn';b.id='mRank';b.textContent='อันดับผู้เล่น';
     const ref=document.getElementById('mSet');if(ref&&ref.parentNode)ref.parentNode.insertBefore(b,ref);
     b.addEventListener('click',()=>open());
+    setTimeout(sync,1500);
   }
-  return {on,open,submit:form};
+  return {on,open,sync,gate};
 })();
 
 /* ---------- sound ---------- */
@@ -1282,6 +1294,7 @@ function win(){
   const stars=starsFor(score),prev=P.stars[level]||(level<P.lvl?1:0);
   P.stars[level]=Math.max(prev,stars);
   const rw=giveReward(stars,prev);
+  LB.sync();
   meow();setTimeout(meow,260);confettiFx();
   showCard({img:1,title:'ผ่านด่าน '+level+'!',stars,
     text:kind!=='score'?'ทำภารกิจสำเร็จ เหลือ '+Math.max(0,moves)+' ตา':'ได้ '+fmt(score)+' คะแนน'+(bonusUsed?' (รวมโบนัสตาที่เหลือ '+bonusUsed+' ตา)':''),
@@ -1289,7 +1302,6 @@ function win(){
     buttons:[
       level>=LEVELS?{t:'ดูแผนที่',fn:()=>leaveGame('map')}:{t:'ด่านต่อไป',fn:()=>startLevel(level+1,true)},
       {t:'เล่นด่านนี้อีกครั้ง',fn:()=>startLevel(level,true)},
-      ...(LB.on&&level>=LEVELS?[{t:'ส่งอันดับ',fn:()=>LB.submit()}]:[]),
       ...(level>=LEVELS?[]:[{t:'แผนที่',fn:()=>leaveGame('map')}])
     ]});
 }
@@ -1299,7 +1311,6 @@ function lose(){
     text:kind!=='score'?'ยังทำภารกิจไม่สำเร็จ ลองอีกครั้งนะ':'ได้ '+fmt(score)+' จากเป้าหมาย '+fmt(target)+' คะแนน ลองอีกครั้งนะ',
     buttons:[{t:'เริ่มเกมใหม่',fn:()=>startLevel(level,true)},
       ...(adLeft('moves')>0?[{t:'ดูโฆษณา เพิ่มตาเดิน +10 ('+adLeft('moves')+'/'+AD_LIMIT.moves+')',fn:adMoves,c:'ad'}]:[]),
-      ...(LB.on&&P.lvl>1?[{t:'ส่งอันดับ',fn:()=>LB.submit()}]:[]),
       {t:'แผนที่',fn:()=>leaveGame('map')}]});
 }
 
@@ -1769,7 +1780,7 @@ function openExit(){
     }});
 }
 
-$('mStart').addEventListener('click',()=>{ctx();show('map');});
+$('mStart').addEventListener('click',()=>{ctx();LB.gate(()=>{ctx();show('map');});});
 $('mSet').addEventListener('click',openSettings);
 $('mExit').addEventListener('click',openExit);
 $('mapBack').addEventListener('click',()=>show('home'));
