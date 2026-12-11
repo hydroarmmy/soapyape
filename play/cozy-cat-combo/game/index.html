@@ -239,6 +239,22 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .stoast.on{opacity:1;transform:translate(-50%,0)}
 .modal{z-index:60}
 .srow{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:2px solid var(--paper-edge);border-radius:16px;padding:9px 14px;font-size:17px}
+.gtabs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:100%}
+.gtab{font-family:inherit;font-weight:700;font-size:14px;border:0;border-radius:99px;padding:7px 12px;background:#fff;color:var(--ink);box-shadow:0 3px 0 var(--paper-edge);cursor:pointer}
+.gtab.on{background:var(--accent);color:var(--accent-ink);box-shadow:0 3px 0 var(--accent-edge)}
+.gbody{width:100%;text-align:left;display:flex;flex-direction:column;gap:10px;font-size:15px;line-height:1.45}
+.gbody h3{margin:4px 0 0;font-size:17px}.gbody p{margin:0}
+.gfig{display:flex;flex-direction:column;align-items:center;gap:4px;background:#fff;border:2px solid var(--paper-edge);border-radius:14px;padding:8px}
+.gfig .row{display:flex;align-items:center;justify-content:center;gap:8px}
+.gfig small{font-size:13px;text-align:center}
+.mg{display:grid;gap:2px;background:#3f86d8;padding:4px;border-radius:9px}
+.mt{width:var(--s,28px);height:var(--s,28px);position:relative;border-radius:6px;background:rgba(255,255,255,.14);display:grid;place-items:center}
+.mt img{width:100%;height:100%;image-rendering:pixelated}
+.mt.h{outline:2px solid #ffe36b;outline-offset:-1px;box-shadow:0 0 6px #ffe36b}
+.mt.x{background:none}
+.mt .rainbow{width:90%}
+.gitem{display:flex;gap:10px;align-items:center;background:#fff;border:2px solid var(--paper-edge);border-radius:14px;padding:8px 10px}
+.gitem b{display:block}.gitem small{font-size:13px;opacity:.8}.gitem em{font-style:normal;font-weight:700;color:var(--accent);margin-left:auto;white-space:nowrap}
 .vrow{background:#fff;border:2px solid var(--paper-edge);border-radius:16px;padding:9px 12px;display:flex;flex-direction:column;gap:6px}
 .vtop{display:flex;align-items:center;gap:8px;font-size:16px}.vtop b{flex:1;font-weight:700}.vtop em{font-style:normal;font-weight:700;color:var(--accent)}.vico{font-size:20px}
 .vctl{display:flex;align-items:center;gap:8px}.vb{width:36px;height:36px;flex:none;border-radius:12px;border:0;background:var(--paper-edge);font-size:22px;font-weight:700;line-height:1;cursor:pointer;color:var(--ink)}
@@ -270,6 +286,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
   <nav class="menu" aria-label="เมนูหลัก">
     <button class="mbtn main" id="mStart" type="button">เริ่มเกม</button>
     <p class="minfo" id="mInfo"></p>
+    <button class="mbtn" id="mGuide" type="button">คู่มือ</button>
     <button class="mbtn" id="mSet" type="button">ตั้งค่า</button>
     <button class="mbtn" id="mExit" type="button">ออกจากเกม</button>
   </nav>
@@ -1827,10 +1844,11 @@ function openSettings(){
   const arm=resetArm;
   openModal(
     '<h2>ตั้งค่า</h2>'+vrow('🎵','เพลงประกอบ (BGM)','mvol')+vrow('🔊','เสียงเอฟเฟกต์ (FX)','fvol')+row('สั่นตอนจับคู่','vib')+row('ใบ้ทางเมื่อรอนาน','hint')+
+    '<button type="button" class="btn ghost" data-act="guide">เปิดคู่มือนักเล่นแมว</button>'+
     '<button type="button" class="btn '+(arm?'danger':'ghost')+'" data-act="reset">'+(arm?'แตะอีกครั้งเพื่อลบจริง':'ลบความคืบหน้า')+'</button>'+
     '<p class="minfo2">'+(arm?'ด่าน ดาว ปลา และไอเทมจะหายหมด':'การสั่นใช้ได้เฉพาะมือถือบางเครื่อง')+'</p>'+
     '<div class="btns"><button type="button" class="btn" data-act="close">เสร็จ</button></div>',
-    {'m-mvol':step('mvol',-10),'p-mvol':step('mvol',10),'m-fvol':step('fvol',-10),'p-fvol':step('fvol',10),'t-vib':tog('vib'),'t-hint':tog('hint'),close:closeModal,
+    {'m-mvol':step('mvol',-10),'p-mvol':step('mvol',10),'m-fvol':step('fvol',-10),'p-fvol':step('fvol',10),'t-vib':tog('vib'),'t-hint':tog('hint'),close:closeModal,guide:()=>openGuide(0),
      reset:()=>{
        if(!resetArm){resetArm=true;openSettings();return;}
        P.lvl=1;P.fish=0;P.bag=[null,null,null];P.slots=3;P.stars={};P.ads={};persist();renderDock();
@@ -1838,6 +1856,72 @@ function openSettings(){
      }});
   ['mvol','fvol'].forEach(k=>{const r=$('r-'+k);if(r)r.addEventListener('input',()=>setVol(k,+r.value));});
   resetArm=arm;
+}
+
+/* ---------- guide ---------- */
+function mini(rows){
+  const w=rows[0].trim().split(/\s+/).length;
+  const cells=rows.map(row=>row.trim().split(/\s+/).map(tk=>{
+    if(tk==='.')return '<div class="mt x"></div>';
+    const hl=tk.endsWith('*');if(hl)tk=tk.slice(0,-1);
+    let inner='';
+    if(tk==='R')inner='<div class="rainbow">'+PAW+'</div>';
+    else{
+      const m=/^([rcb]?)(\d)$/.exec(tk);
+      inner='<img src="'+IMGS[+m[2]]+'" alt="">'+(m[1]?'<span class="badge">'+BADGE[m[1]]+'</span>':'');
+    }
+    return '<div class="mt'+(hl?' h':'')+'">'+inner+'</div>';
+  }).join('')).join('');
+  return '<div class="mg" style="--s:'+(w>=6?18:w>=5?22:28)+'px;grid-template-columns:repeat('+w+',var(--s))">'+cells+'</div>';
+}
+const fig=(a,b,cap)=>'<div class="gfig"><div class="row">'+mini(a)+(b?'<b>➜</b>'+mini(b):'')+'</div><small>'+cap+'</small></div>';
+const GUIDE_TABS=['วิธีเล่น','ชิ้นพิเศษ','คอมโบ','ไอเทม','ภารกิจ'];
+function guideBody(i){
+  if(i===0)return '<h3>สลับแมว จับคู่ให้เหมือนกัน</h3>'+
+    '<p>แตะแมว 1 ตัว แล้วแตะตัวที่อยู่ติดกัน (หรือลากไปหาตัวนั้น) เพื่อสลับที่ ต้องได้แมวสีเดียวกัน <b>3 ตัวขึ้นไปเรียงเป็นแนวตรง</b> ทั้งแนวนอนหรือแนวตั้ง ไม่เช่นนั้นจะสลับกลับและไม่เสียตาเดิน</p>'+
+    fig(['2 3 2 4','0 0 3 2','4 2 0 3'],['2 3 2 4','0* 0* 0* 2','4 2 3 3'],'สลับแมวตัวที่ 3 ลงมา ให้ได้แมวสีเดียวกัน 3 ตัวติดกัน แมวจะหายไป')+
+    '<h3>คะแนนและคอมโบ</h3>'+
+    '<p>แมวหาย 1 ตัวได้ 10 คะแนน เมื่อแมวด้านบนตกลงมาแล้วเกิดแถวใหม่เองต่อเนื่อง จะเป็น <b>คอมโบ</b> คะแนนเพิ่มขึ้นทุกชั้น (x1.5, x2, ...)</p>'+
+    '<h3>ดาว</h3>'+
+    '<p>ด่านแบบคะแนน: ถึงเป้าได้ 1 ดาว, ได้ 1.4 เท่าของเป้า 2 ดาว, 2 เท่าของเป้า 3 ดาว ส่วนด่านเก็บแมวและช่วยแมว ยิ่งเหลือตาเดินมาก ดาวยิ่งเยอะ (เหลือเกิน 40% ได้ 3 ดาว) ดาวที่เพิ่มขึ้นจะได้ปลาเป็นรางวัล</p>';
+  if(i===1)return '<h3>เรียงแล้วได้แมวพิเศษ</h3>'+
+    '<p>แมวพิเศษจะมีเครื่องหมายเรืองแสงและเกิดตรงช่องที่ผู้เล่นสลับ ใช้พลังเมื่อถูกจับคู่ติดกับแมวสีเดียวกัน หรือสลับมันไปเลย</p>'+
+    fig(['2 1 3 4 3','0* 0* 0* 0* 2','3 4 1 2 1'],['2 1 3 4 3','3 c0 1 4 2','3 4 1 2 1'],'<b>เรียง 4 แนวนอน</b> ได้แมวล้างแถวตั้ง ล้างทั้งคอลัมน์')+
+    fig(['2 0* 3','1 0* 4','3 0* 2','4 0* 1'],['2 3 3','1 r0 4','3 1 2','4 2 1'],'<b>เรียง 4 แนวตั้ง</b> ได้แมวล้างแถวนอน ล้างทั้งแถว')+
+    fig(['. 0* .','. 0* .','0* 0* 0*'],['3 4 1','1 3 4','2 b0 3'],'<b>เรียงเป็นตัว L, T หรือ +</b> ได้แมวระเบิด ระเบิดรอบตัวรัศมี 2 ช่อง')+
+    fig(['1 3 2','0* 0* 4','0* 0* 1'],['1 3 2','2 3 4','b0 4 1'],'<b>เรียงเป็นสี่เหลี่ยม 2×2</b> ก็ได้แมวระเบิดเช่นกัน')+
+    fig(['3 1 2 4 3 1','0* 0* 0* 0* 0* 2'],['3 1 2 4 3 1','4 3 R 2 1 2'],'<b>เรียง 5 ตัวขึ้นไป</b> ได้แมวสายรุ้ง สลับกับแมวสีไหน แมวสีนั้นทั้งกระดานหายหมด');
+  if(i===2)return '<h3>สลับแมวพิเศษ 2 ตัวเข้าหากัน</h3><p>ไม่ต้องเรียงให้ครบ แค่สลับแมวพิเศษ 2 ตัวที่อยู่ติดกัน จะเกิดพลังรวมที่แรงกว่าเดิม</p>'+
+    '<div class="gitem"><div><b>ล้างแถว + ล้างแถว</b><small>แมวกากบาท ล้างทั้งแถวและทั้งคอลัมน์ที่ตัดกัน</small></div></div>'+
+    '<div class="gitem"><div><b>ล้างแถว + ระเบิด</b><small>แมวยักษ์ ล้างกากบาทหนา 3 แถว 3 คอลัมน์</small></div></div>'+
+    '<div class="gitem"><div><b>ระเบิด + ระเบิด</b><small>ระเบิดใหญ่ สะใจ ล้างพื้นที่กว้างรอบตัว</small></div></div>'+
+    '<div class="gitem"><div><b>สายรุ้ง + แมวธรรมดา</b><small>แมวสีนั้นทั้งกระดานหาย</small></div></div>'+
+    '<div class="gitem"><div><b>สายรุ้ง + แมวพิเศษ</b><small>แมวสีนั้นทั้งกระดานกลายเป็นแมวพิเศษแล้วทำงานพร้อมกัน</small></div></div>'+
+    '<div class="gitem"><div><b>สายรุ้ง + สายรุ้ง</b><small>ล้างทั้งกระดาน!</small></div></div>';
+  if(i===3){
+    const names=Object.keys(ITEMS);
+    return '<h3>ซื้อไอเทมจากร้านปลาแมว</h3>'+
+    '<p>เก็บปลาจากการผ่านด่านและเก็บดาว แล้วไปซื้อไอเทมที่ปุ่มร้าน (กระเป๋าสีส้มมุมล่างขวา) ไอเทมที่ซื้อจะเข้าไปอยู่ใน <b>ช่องเก็บของ</b> ด้านล่างของหน้าเล่น (ขยายช่องเพิ่มได้ในร้าน) ถ้าปลาไม่พอ ดูโฆษณาเพื่อรับปลาหรือไอเทมสุ่มฟรีได้ (จำกัดต่อวัน)</p>'+
+    '<h3>วิธีใช้</h3><p>แตะไอเทมในช่องเก็บของ ถ้าไอเทมนั้นต้องเลือกตำแหน่ง จะมีข้อความบอก ให้แตะบนกระดานตรงที่ต้องการ ไอเทมแบบอัตโนมัติจะทำงานทันที แตะไอเทมซ้ำเพื่อยกเลิกการเล็ง</p>'+
+    names.map(k=>'<div class="gitem"><div><b>'+ITEMS[k].name+'</b><small>'+ITEMS[k].desc+(ITEMS[k].aim?'':' (ใช้ทันที)')+'</small></div><em>'+ITEMS[k].price+' ปลา</em></div>').join('');
+  }
+  return '<h3>ประเภทด่าน</h3>'+
+    '<div class="gitem"><div><b>ทำคะแนน</b><small>ทำคะแนนให้ถึงเป้าภายในตาเดินที่มี</small></div></div>'+
+    '<div class="gitem"><div><b>เก็บแมว</b><small>ทำให้แมวสีที่กำหนดหายตามจำนวนที่ต้องการ</small></div></div>'+
+    '<div class="gitem"><div><b>ช่วยแมวในกรง</b><small>จับคู่หรือระเบิดแมวที่อยู่ข้างกรง กรงมีกุญแจ 2 ชั้นต้องตี 2 ครั้ง</small></div></div>'+
+    '<h3>สิ่งที่ต้องระวัง</h3>'+
+    '<div class="gitem"><div><b>สิ่งกีดขวาง (ตั้งแต่ด่าน 21)</b><small>แตงกวา ส้ม สะระแหน่ ระเบิดไม่ได้ ค้างอยู่ตลอด วางแผนเรียงแมวรอบ ๆ</small></div></div>'+
+    '<div class="gitem"><div><b>แรงโน้มถ่วงเปลี่ยนทิศ</b><small>บางด่านแมวจะเลื่อนขึ้น ซ้าย หรือขวา ดูลูกศรบนหัวด่าน</small></div></div>'+
+    '<h3>ตาเดินหมด?</h3><p>ถ้าตาเดินหมดก่อนทำภารกิจสำเร็จ จะดูโฆษณาเพิ่มตาเดิน +10 ได้ (จำกัดต่อวัน) หรือใช้ไอเทมช่วยตั้งแต่ตอนเหลือตาน้อย</p>';
+}
+function openGuide(i){
+  i=i|0;
+  const acts={close:closeModal};
+  GUIDE_TABS.forEach((_,k)=>{acts['g'+k]=()=>openGuide(k);});
+  openModal('<h2>คู่มือนักเล่นแมว</h2><div class="gtabs">'+GUIDE_TABS.map((t,k)=>'<button type="button" class="gtab'+(k===i?' on':'')+'" data-act="g'+k+'">'+t+'</button>').join('')+'</div>'+
+    '<div class="gbody">'+guideBody(i)+'</div>'+
+    '<div class="btns">'+(i<GUIDE_TABS.length-1?'<button type="button" class="btn ghost" data-act="g'+(i+1)+'">ถัดไป: '+GUIDE_TABS[i+1]+'</button>':'')+'<button type="button" class="btn" data-act="close">ปิดคู่มือ</button></div>',acts);
+  const c=$('mcard');if(c)c.scrollTop=0;
 }
 let S_BYE=0;
 function openExit(){
@@ -1852,6 +1936,7 @@ function openExit(){
     }});
 }
 
+$('mGuide').addEventListener('click',()=>openGuide(0));
 $('mStart').addEventListener('click',()=>{ctx();LB.gate(()=>{ctx();show('map');});});
 $('mSet').addEventListener('click',openSettings);
 $('mExit').addEventListener('click',openExit);
@@ -1865,7 +1950,7 @@ $('byeBack').addEventListener('click',()=>{clearTimeout(S_BYE);show('home');});
 $('fin').addEventListener('click',finishLevel);
 $('restart').addEventListener('click',()=>{if(!busy||ended)startLevel(level,true);});
 
-if(window.__MEOW_TEST)window.__MEOW={get grid(){return grid;},get score(){return score;},get moves(){return moves;},get busy(){return busy;},get ended(){return ended;},findMove,trySwap,lose,setMoves:v=>{moves=v;updateHud();},startLevel,finishLevel,showAd,adReward,adMoves,adLeft,buySlot,goalText,gdirOf,kindOf,findGroups,setSpecial,N,P,useItem,giveReward,buy,onSlot,openShop,borderKeys,ballPath,ITEMS,get level(){return level;},show,renderMap,openLevel,openSettings,openExit,playLevel,leaveGame,LEVELS,params};
+if(window.__MEOW_TEST)window.__MEOW={get grid(){return grid;},get score(){return score;},get moves(){return moves;},get busy(){return busy;},get ended(){return ended;},findMove,trySwap,lose,setMoves:v=>{moves=v;updateHud();},startLevel,finishLevel,showAd,adReward,adMoves,adLeft,buySlot,goalText,gdirOf,kindOf,findGroups,setSpecial,N,P,useItem,giveReward,buy,onSlot,openShop,borderKeys,ballPath,ITEMS,get level(){return level;},show,renderMap,openLevel,openSettings,openGuide,openExit,playLevel,leaveGame,LEVELS,params};
 
 show('home');
 })();
