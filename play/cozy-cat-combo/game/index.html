@@ -651,6 +651,12 @@ function findGroups(){
       r=k+1;
     }
   }
+  // 2x2 block of the same cat also counts as a match (and makes a bomb)
+  for(let r=0;r<N-1;r++)for(let c=0;c<N-1;c++){
+    const t=grid[r][c]&&grid[r][c].t;
+    if(t>=0&&grid[r][c+1]&&grid[r][c+1].t===t&&grid[r+1][c]&&grid[r+1][c].t===t&&grid[r+1][c+1]&&grid[r+1][c+1].t===t)
+      runs.push({dir:'s',cells:[K(r,c),K(r,c+1),K(r+1,c),K(r+1,c+1)]});
+  }
   const groups=runs.map(run=>({runs:[run],keys:new Set(run.cells)}));
   let merged=true;
   while(merged){
@@ -666,14 +672,17 @@ function findGroups(){
   return groups;
 }
 function groupSpecial(g,prefer){
-  const longest=g.runs.reduce((a,b)=>b.cells.length>a.cells.length?b:a);
+  const lines=g.runs.filter(x=>x.dir!=='s'),sq=g.runs.find(x=>x.dir==='s');
+  const longest=lines.length?lines.reduce((a,b)=>b.cells.length>a.cells.length?b:a):sq;
   const hasH=g.runs.some(x=>x.dir==='h'),hasV=g.runs.some(x=>x.dir==='v');
   let sp=null,pos=null;
-  if(longest.cells.length>=5)sp='color';
+  if(lines.length&&longest.cells.length>=5)sp='color';
   else if(hasH&&hasV){
     sp='b';
     const hs=new Set(g.runs.filter(x=>x.dir==='h').flatMap(x=>x.cells));
     pos=g.runs.filter(x=>x.dir==='v').flatMap(x=>x.cells).find(k=>hs.has(k));
+  }else if(sq){
+    sp='b';pos=(prefer||[]).find(k=>sq.cells.includes(k));if(pos==null)pos=sq.cells[0];
   }else if(longest.cells.length===4)sp=longest.dir==='h'?'c':'r';
   if(!sp)return null;
   if(pos==null){
