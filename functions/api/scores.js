@@ -76,7 +76,7 @@ export async function onRequestGet({ request, env }) {
     const { table: t, tie } = cfg;
     const av = cfg.avatars ? ', avatar, hat' : '';
     const { results: raw } = await env.DB
-      .prepare(`SELECT id, name, level, ${tie}${av} FROM ${t} ORDER BY level DESC, ${tie} DESC, updated ASC LIMIT 20`)
+      .prepare(`SELECT id, name, level, ${tie}${av} FROM ${t} ORDER BY level DESC, ${tie} DESC, updated ASC LIMIT 30`)
       .all();
     // never expose player ids: only flag the caller's own row
     const results = (raw || []).map(({ id: rid, ...rest }) => (rid === id ? { ...rest, mine: true } : rest));

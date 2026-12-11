@@ -31,19 +31,27 @@
       padding:10px 18px;color:#5b3417;text-decoration:none;font-weight:700}
     .side h1{font-size:28px;margin:18px 0 4px;color:#c25a12}
     .side p{margin:0 0 6px;line-height:1.5;font-size:15px}
-    .board{margin-top:18px;max-width:340px;background:rgba(255,248,231,.82);border:3px solid #5b3417;border-radius:6px;padding:10px 14px 12px;box-shadow:0 4px 0 rgba(91,52,23,.25)}
+    .board{margin-top:18px;max-width:420px;background:rgba(255,248,231,.82);border:3px solid #5b3417;border-radius:6px;padding:10px 14px 12px;box-shadow:0 4px 0 rgba(91,52,23,.25)}
     .board h2{margin:0 0 6px;font-family:'Pixelify Sans','Noto Sans Thai',monospace;font-size:26px;letter-spacing:.5px;color:#5b3417}
     .board ol{list-style:none;margin:0;padding:0;display:grid;gap:3px;counter-reset:r;max-height:calc(100dvh - 400px);overflow:auto}
     .board li{display:grid;grid-template-columns:30px 24px 1fr auto;gap:6px;align-items:center;font-family:'Pixelify Sans','Noto Sans Thai',monospace;font-size:19px;line-height:1.35}
     .board li.me{background:#ffe9a8;border-radius:4px}
     .board li .n{opacity:.7}.board li .av{position:relative;width:24px;height:24px;display:block}.board li .av img{position:absolute;left:0;top:0;width:24px;height:24px;image-rendering:pixelated}.board li .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .board li .lv{font-size:15px;opacity:.85;white-space:nowrap}
+    .board.big ol{gap:6px;max-height:calc(100dvh - 400px)}
+    .board.big li{grid-template-columns:40px 48px 1fr auto;gap:10px;font-size:24px}
+    .board.big li .av,.board.big li .av img{width:48px;height:48px}
+    .board.big li .lv{font-size:20px}
+    .board.big li.me{padding:2px 4px}
+    .side2{position:fixed;right:24px;top:24px;width:min(320px,calc((100vw - 100dvh*9/16)/2 - 48px))}
+    .side2 .board{margin-top:0;max-width:none}.side2 .board ol{max-height:calc(100dvh - 150px)}
+    .side2 .board li{font-size:17px}.side2 .board li .lv{font-size:14px}
     .board .empty{margin:0;font-size:15px;opacity:.8;grid-column:1/-1}
     .tips{position:fixed;right:24px;bottom:24px;max-width:calc((100vw - 100dvh*9/16)/2 - 48px);font-size:14px;line-height:1.5}
     .topbar{display:none}
     /* จอแคบ (มือถือ/แอนดรอยด์): ซ่อนข้อความข้าง ๆ แต่ยังมีปุ่มกลับมุมซ้ายบน */
     @media (max-aspect-ratio: 3/4){
-      .side,.tips{display:none}
+      .side,.tips,.side2{display:none}
       .frame{box-shadow:none;height:calc(100dvh - 48px)}
       body{flex-direction:column;justify-content:flex-start;align-items:center}
       .topbar{display:flex;align-items:center;width:100%;height:48px;padding:0 10px;padding-top:env(safe-area-inset-top,0px)}
@@ -59,9 +67,15 @@
     <h1>Cozy Cat Combo<br>เกมแมวจับคู่</h1>
     <p>Match 3 cute cats, rescue caged kittens and clear the map through 5 zones and 50 levels.</p>
     <p>จับคู่แมวน่ารัก ช่วยแมวในกรง ผ่านด่านบนแผนที่ 5 โซน 50 ด่าน</p>
-    <div class="board" id="board" aria-live="polite">
+    <div class="board big" id="board" aria-live="polite">
       <h2>Leader Board</h2>
       <ol id="boardList"><li><span class="n"></span><span></span><span class="nm">...</span><span class="lv"></span></li></ol>
+    </div>
+  </div>
+  <div class="side2" id="side2" hidden>
+    <div class="board" aria-live="polite">
+      <h2>11 – 30</h2>
+      <ol id="boardList2"></ol>
     </div>
   </div>
   <div class="frame">
@@ -72,16 +86,20 @@
   </div>
   <script>
   (function(){
-    var list=document.getElementById('boardList'),pid='';
+    var list=document.getElementById('boardList'),list2=document.getElementById('boardList2'),side2=document.getElementById('side2'),pid='';
     try{pid=localStorage.getItem('meow-pid-v1')||'';}catch(e){}
     function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
     function render(d){
       var top=(d&&d.top)||[];
       if(!top.length){list.innerHTML='<li><p class="empty">ยังไม่มีใครบนตาราง · เป็นคนแรกเลย!</p></li>';return;}
-      list.innerHTML=top.slice(0,10).map(function(r,i){
+      function row(r,i){
         var me=!!r.mine;
         return '<li'+(me?' class="me"':'')+'><span class="n">'+(i+1)+'.</span><span class="av"><img src="game/cats/'+((r.avatar|0)%6)+'.png" alt="">'+(r.hat>0&&r.hat<3?'<img src="game/hats/'+(r.hat|0)+'.png" alt="">':'')+'</span><span class="nm">'+esc(r.name)+'</span><span class="lv">ด่าน '+r.level+'</span></li>';
-      }).join('');
+      }
+      list.innerHTML=top.slice(0,10).map(row).join('');
+      var rest=top.slice(10,30);
+      list2.innerHTML=rest.map(function(r,i){return row(r,i+10);}).join('');
+      side2.hidden=!rest.length;
     }
     function load(){
       fetch('/api/scores'+(pid?'?id='+encodeURIComponent(pid):''),{cache:'no-store'})
