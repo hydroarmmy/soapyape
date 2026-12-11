@@ -34,9 +34,9 @@
     .board{margin-top:18px;max-width:340px;background:rgba(255,248,231,.82);border:3px solid #5b3417;border-radius:6px;padding:10px 14px 12px;box-shadow:0 4px 0 rgba(91,52,23,.25)}
     .board h2{margin:0 0 6px;font-family:'Pixelify Sans','Noto Sans Thai',monospace;font-size:26px;letter-spacing:.5px;color:#5b3417}
     .board ol{list-style:none;margin:0;padding:0;display:grid;gap:3px;counter-reset:r;max-height:calc(100dvh - 400px);overflow:auto}
-    .board li{display:grid;grid-template-columns:30px 1fr auto;gap:6px;align-items:baseline;font-family:'Pixelify Sans','Noto Sans Thai',monospace;font-size:19px;line-height:1.35}
+    .board li{display:grid;grid-template-columns:30px 24px 1fr auto;gap:6px;align-items:center;font-family:'Pixelify Sans','Noto Sans Thai',monospace;font-size:19px;line-height:1.35}
     .board li.me{background:#ffe9a8;border-radius:4px}
-    .board li .n{opacity:.7}.board li .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .board li .n{opacity:.7}.board li img{width:24px;height:24px;image-rendering:pixelated}.board li .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .board li .lv{font-size:15px;opacity:.85;white-space:nowrap}
     .board .empty{margin:0;font-size:15px;opacity:.8;grid-column:1/-1}
     .tips{position:fixed;right:24px;bottom:24px;max-width:calc((100vw - 100dvh*9/16)/2 - 48px);font-size:14px;line-height:1.5}
@@ -61,7 +61,7 @@
     <p>จับคู่แมวน่ารัก ช่วยแมวในกรง ผ่านด่านบนแผนที่ 5 โซน 50 ด่าน</p>
     <div class="board" id="board" aria-live="polite">
       <h2>Leader Board</h2>
-      <ol id="boardList"><li><span class="n"></span><span class="nm">...</span><span class="lv"></span></li></ol>
+      <ol id="boardList"><li><span class="n"></span><span></span><span class="nm">...</span><span class="lv"></span></li></ol>
     </div>
   </div>
   <div class="frame">
@@ -79,8 +79,8 @@
       var top=(d&&d.top)||[];
       if(!top.length){list.innerHTML='<li><p class="empty">ยังไม่มีใครบนตาราง · เป็นคนแรกเลย!</p></li>';return;}
       list.innerHTML=top.slice(0,10).map(function(r,i){
-        var me=d.me&&d.me.name===r.name&&d.me.level===r.level&&d.me.stars===r.stars;
-        return '<li'+(me?' class="me"':'')+'><span class="n">'+(i+1)+'.</span><span class="nm">'+esc(r.name)+'</span><span class="lv">ด่าน '+r.level+'</span></li>';
+        var me=!!r.mine;
+        return '<li'+(me?' class="me"':'')+'><span class="n">'+(i+1)+'.</span><img src="game/cats/'+((r.avatar|0)%6)+'.png" alt=""><span class="nm">'+esc(r.name)+'</span><span class="lv">ด่าน '+r.level+'</span></li>';
       }).join('');
     }
     function load(){

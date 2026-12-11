@@ -516,7 +516,7 @@ const LB=(function(){
     openModal('<h2>อันดับผู้เล่น</h2><p class="minfo2">จัดอันดับจากด่านที่เล่นถึง ถ้าเท่ากันดูจากดาวรวม</p>'+
       (rows?'<ul class="lbl">'+rows+'</ul>':'<p class="minfo2">ยังไม่มีใครบนตารางอันดับ เป็นคนแรกเลย!</p>')+
       (d.me?'<p class="minfo2">อันดับของคุณ: #'+d.me.rank+' · '+esc(d.me.name)+' · ด่าน '+d.me.level+'</p>':'')+
-      '<div class="btns"><button type="button" class="btn" data-act="name">'+(name()?'เปลี่ยนชื่อ':'ตั้งชื่อเพื่อขึ้นอันดับ')+'</button><button type="button" class="btn ghost" data-act="close">ปิด</button></div>',
+      '<div class="btns"><button type="button" class="btn" data-act="name">'+(name()?'เปลี่ยนชื่อ / แมว':'ตั้งชื่อและเลือกแมว')+'</button><button type="button" class="btn ghost" data-act="close">ปิด</button></div>',
       {name:()=>nameForm({done:()=>open()}),close:closeModal});
   }
   function open(){
