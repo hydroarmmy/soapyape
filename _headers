@@ -10,6 +10,9 @@
 /assets/thumbs/*
   Cache-Control: public, max-age=3600
 
+/play/number-garden/game/*
+  Cache-Control: public, max-age=3600
+
 /app-ads.txt
   Content-Type: text/plain; charset=utf-8
   Cache-Control: public, max-age=3600

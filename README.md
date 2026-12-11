@@ -30,6 +30,12 @@ Build command: empty · Output directory: `/` · add custom domain `soapyape.com
 - Card thumbnails (`.thumb`, e.g. `assets/thumbs/cozy-farm.png`)
 - Pages: /games, /assets, /play, /apps  (/privacy, /apps/privacy, /games/privacy done)
 
+## Play Online games
+- `/play/cozy-cat-combo/` — single-file HTML game
+- `/play/number-garden/` — Godot 4.5 web export (portrait). `index.html` is the page (game centred 9:16 in an iframe), `game/` is the export.
+  - Cloudflare Pages allows files up to 25 MiB, but `index.wasm` is 38 MB, so it is stored as `game/index.wasm.gz` and `game/wasm-gz.js` (loaded from the export's head include) unpacks it in the browser.
+  - To update: export "Web" from the Godot project, gzip `index.wasm` (`gzip -9 -n`), delete the raw `.wasm`, update `GZ_SIZE` in `wasm-gz.js`, copy everything into `game/`.
+
 ## Privacy pages
 - `/privacy/` — website (keeps the old per-app section for apps already submitted with this URL)
 - `/apps/privacy/` — all mobile apps; one section per app with an anchor (`#hellomonday`, `#hello2days`, `#sawasdee-tamwan`, `#sonavelle`; English: `-en` suffix)
