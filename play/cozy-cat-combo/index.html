@@ -36,7 +36,7 @@
     .board ol{list-style:none;margin:0;padding:0;display:grid;gap:3px;counter-reset:r;max-height:calc(100dvh - 400px);overflow:auto}
     .board li{display:grid;grid-template-columns:30px 24px 1fr auto;gap:6px;align-items:center;font-family:'Pixelify Sans','Noto Sans Thai',monospace;font-size:19px;line-height:1.35}
     .board li.me{background:#ffe9a8;border-radius:4px}
-    .board li .n{opacity:.7}.board li img{width:24px;height:24px;image-rendering:pixelated}.board li .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .board li .n{opacity:.7}.board li .av{position:relative;width:24px;height:24px;display:block}.board li .av img{position:absolute;left:0;top:0;width:24px;height:24px;image-rendering:pixelated}.board li .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .board li .lv{font-size:15px;opacity:.85;white-space:nowrap}
     .board .empty{margin:0;font-size:15px;opacity:.8;grid-column:1/-1}
     .tips{position:fixed;right:24px;bottom:24px;max-width:calc((100vw - 100dvh*9/16)/2 - 48px);font-size:14px;line-height:1.5}
@@ -80,7 +80,7 @@
       if(!top.length){list.innerHTML='<li><p class="empty">ยังไม่มีใครบนตาราง · เป็นคนแรกเลย!</p></li>';return;}
       list.innerHTML=top.slice(0,10).map(function(r,i){
         var me=!!r.mine;
-        return '<li'+(me?' class="me"':'')+'><span class="n">'+(i+1)+'.</span><img src="game/cats/'+((r.avatar|0)%6)+'.png" alt=""><span class="nm">'+esc(r.name)+'</span><span class="lv">ด่าน '+r.level+'</span></li>';
+        return '<li'+(me?' class="me"':'')+'><span class="n">'+(i+1)+'.</span><span class="av"><img src="game/cats/'+((r.avatar|0)%6)+'.png" alt="">'+(r.hat>0&&r.hat<3?'<img src="game/hats/'+(r.hat|0)+'.png" alt="">':'')+'</span><span class="nm">'+esc(r.name)+'</span><span class="lv">ด่าน '+r.level+'</span></li>';
       }).join('');
     }
     function load(){
