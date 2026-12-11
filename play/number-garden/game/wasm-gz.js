@@ -1,5 +1,5 @@
-/* Number Garden (SoapyApe): Cloudflare Pages รับไฟล์ไม่เกิน 25 MB จึงเก็บ index.wasm (38 MB) แบบ gzip เป็น index.wasm.gz
-   สคริปต์นี้ดักการโหลด index.wasm แล้วโหลด .gz มาแตกในเบราว์เซอร์แทน (DecompressionStream) */
+/* Number Garden (SoapyApe): Cloudflare Pages รับไฟล์ไม่เกิน 25 MB จึงเก็บไฟล์ .wasm (38 MB) แบบ gzip เป็น .wasm.gz
+   สคริปต์นี้ดักการโหลด .wasm แล้วโหลด .wasm.gz มาแตกในเบราว์เซอร์แทน (DecompressionStream) */
 (function () {
   var GZ_SIZE = 9256048;
   var realFetch = window.fetch.bind(window);
@@ -9,8 +9,8 @@
   }
   window.fetch = function (input, init) {
     var url = typeof input === 'string' ? input : (input && input.url) || '';
-    if (!/index\.wasm(\?|$)/.test(url)) return realFetch(input, init);
-    return realFetch(url.replace(/index\.wasm/, 'index.wasm.gz'), init).then(function (res) {
+    if (!/\.wasm(\?|$)/.test(url)) return realFetch(input, init);
+    return realFetch(url.replace(/\.wasm(\?|$)/, '.wasm.gz$1'), init).then(function (res) {
       if (!res.ok) throw new Error('โหลดเกมไม่สำเร็จ (' + res.status + ')');
       var reader = res.body.getReader(), chunks = [], got = 0;
       function pump() {

@@ -33,8 +33,9 @@ Build command: empty · Output directory: `/` · add custom domain `soapyape.com
 ## Play Online games
 - `/play/cozy-cat-combo/` — single-file HTML game
 - `/play/number-garden/` — Godot 4.5 web export (portrait). `index.html` is the page (game centred 9:16 in an iframe), `game/` is the export.
-  - Cloudflare Pages allows files up to 25 MiB, but `index.wasm` is 38 MB, so it is stored as `game/index.wasm.gz` and `game/wasm-gz.js` (loaded from the export's head include) unpacks it in the browser.
-  - To update: export "Web" from the Godot project, gzip `index.wasm` (`gzip -9 -n`), delete the raw `.wasm`, update `GZ_SIZE` in `wasm-gz.js`, copy everything into `game/`.
+  - The export is named `ng` (`game/ng.html`, `ng.js`, `ng.pck` ...). Cloudflare Pages allows files up to 25 MiB, but `ng.wasm` is 38 MB, so it is stored as `game/ng.wasm.gz` and `game/wasm-gz.js` (loaded from the export's head include) unpacks it in the browser. `game/leaderboard.js` is the in-game leaderboard.
+  - `_headers` sets `Cache-Control: no-cache` on `game/*` so players always get the newest build (files are revalidated, unchanged ones come back as 304).
+  - To update: export "Web" from the Godot project (preset writes `build/web/ng.html`), gzip `ng.wasm` (`gzip -9 -n`), delete the raw `.wasm`, update `GZ_SIZE` in `wasm-gz.js`, copy `web/wasm-gz.js` and `web/leaderboard.js` from the Godot project plus the export into `game/`. If the `.wasm.gz` is unchanged (same Godot version), keep the old file.
 
 ## Privacy pages
 - `/privacy/` — website (keeps the old per-app section for apps already submitted with this URL)

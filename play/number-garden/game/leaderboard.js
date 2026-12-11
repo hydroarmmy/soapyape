@@ -9,7 +9,7 @@
 (function () {
   var host = '';
   try { host = location.hostname; } catch (e) {}
-  var on = /(^|\.)soapyape\.com$/i.test(host) || /[?&]lbtest=1/.test(location.search);
+  var on = /(^|\.)soapyape\.com$/i.test(host) || /(^|\.)soapyape\.pages\.dev$/i.test(host) || /[?&]lbtest=1/.test(location.search);
   var API = '/api/scores?game=number-garden';
   var NK = 'ng-name-v1', IK = 'ng-pid-v1', SK = 'ng-name-skip-v1';
   function get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
