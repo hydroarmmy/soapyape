@@ -48,7 +48,7 @@
 
   var css = document.createElement('style');
   css.textContent =
-    '#nglb{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(40,25,10,.55);font-family:Kanit,"Noto Sans Thai",system-ui,sans-serif;color:#5b3417}' +
+    'html,body{position:fixed;inset:0;overflow:hidden;overscroll-behavior:none}#nglb,#nglb *{box-sizing:border-box}#nglb{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(40,25,10,.55);font-family:Kanit,"Noto Sans Thai",system-ui,sans-serif;color:#5b3417}' +
     '#nglb.show{display:flex}' +
     '#nglb .p{width:min(88vw,460px);max-height:88vh;overflow:auto;background:#fff8e7;border:4px solid #d9b88a;border-radius:24px;box-shadow:0 8px 0 rgba(91,52,23,.35);padding:18px 18px 16px;text-align:center}' +
     '#nglb h2{margin:2px 0 6px;font-size:24px;font-weight:600;color:#3f7d2c}' +
@@ -80,9 +80,21 @@
       b.addEventListener('click', function () { var f = acts && acts[b.getAttribute('data-a')]; if (f) f(); });
     });
   }
-  function close() {
+  var touch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+  // after the on-screen keyboard closes, phones can leave the page scrolled or the canvas
+  // sized for the keyboard; put everything back so taps land on the right seed again
+  function fixView() {
+    try { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } catch (e) {}
+    try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+    try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'ng-fix' }, location.origin); } catch (e) {}
+  }
+  function close(done) {
+    var a = document.activeElement;
+    if (a && box && box.contains(a) && a.blur) a.blur();
     if (box) { box.classList.remove('show'); box.innerHTML = ''; }
-    var c = document.getElementById('canvas'); if (c) c.focus();
+    fixView(); setTimeout(fixView, 250); setTimeout(fixView, 700);
+    var c = document.getElementById('canvas'); if (c) { try { c.focus({ preventScroll: true }); } catch (e) { c.focus(); } }
+    if (done) setTimeout(done, touch ? 350 : 0);
   }
   function tellParent() { try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'lb-refresh', game: 'number-garden' }, location.origin); } catch (e) {} }
   function req(method, body) {
@@ -109,15 +121,15 @@
           var inp = document.getElementById('nglbName'), nm = (inp ? inp.value : '').trim();
           if (!nm) { nameForm({ first: first, err: L.err.bad_name, done: o.done }); return; }
           var msg = document.getElementById('nglbMsg'); if (msg) msg.textContent = L.saving;
-          send(nm).then(function () { put(NK, nm); put(SK, ''); close(); if (o.done) o.done(); })
+          send(nm).then(function () { put(NK, nm); put(SK, ''); close(o.done); })
             .catch(function (e) { nameForm({ first: first, err: errText(e), done: o.done }); });
         },
-        skip: function () { if (first) put(SK, '1'); close(); if (o.done) o.done(); }
+        skip: function () { if (first) put(SK, '1'); close(o.done); }
       });
     var inp = document.getElementById('nglbName');
     if (inp) {
       inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { var b = box.querySelector('[data-a="go"]'); if (b) b.click(); } });
-      setTimeout(function () { inp.focus({ preventScroll: true }); }, 50);
+      if (!touch) setTimeout(function () { inp.focus({ preventScroll: true }); }, 50);
     }
   }
   function list(d) {

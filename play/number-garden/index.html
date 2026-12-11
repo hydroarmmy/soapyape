@@ -90,6 +90,7 @@
         .catch(function(e){list.innerHTML='<li><p class="empty">'+(e&&e.error==='not_configured'?'ตารางอันดับกำลังเตรียมเปิด':'โหลดอันดับไม่ได้ในตอนนี้')+'</p></li>';});
     }
     window.addEventListener('message',function(ev){
+      if(ev.origin===location.origin&&ev.data&&ev.data.type==='ng-fix'){try{window.scrollTo(0,0);}catch(e){}return;}
       if(ev.origin===location.origin&&ev.data&&ev.data.type==='lb-refresh'){try{pid=localStorage.getItem('ng-pid-v1')||pid;}catch(e){}load();}
     });
     load();setInterval(load,60000);
