@@ -579,6 +579,45 @@ const buzz=ms=>{try{if(P.set.vib&&navigator.vibrate)navigator.vibrate(ms);}catch
 const popSound=chain=>tone(440*Math.pow(1.122,Math.min(chain,8)),.14,'sine',.08);
 const swapSound=()=>tone(300,.07,'triangle',.05);
 const badSound=()=>tone(150,.15,'square',.04);
+/* more sound effects (all synthesized; volume follows the FX slider) */
+function noise(d,vol,kind,fc,when){
+  const a=ctx();if(!a)return;
+  try{
+    const n=Math.max(1,Math.floor(a.sampleRate*d)),buf=a.createBuffer(1,n,a.sampleRate),ch=buf.getChannelData(0);
+    for(let i=0;i<n;i++)ch[i]=Math.random()*2-1;
+    const src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain(),t=a.currentTime+(when||0);
+    src.buffer=buf;f.type=kind||'lowpass';f.frequency.value=fc||800;
+    g.gain.setValueAtTime((vol||.1)*P.set.fvol/80,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    src.connect(f);f.connect(g);g.connect(a.destination);src.start(t);
+  }catch(e){}
+}
+function sweep(f0,f1,d,type,vol,when){
+  const a=ctx();if(!a)return;
+  try{
+    const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+(when||0);
+    o.type=type||'sawtooth';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);
+    g.gain.setValueAtTime((vol||.05)*P.set.fvol/80,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.02);
+  }catch(e){}
+}
+const arp=(notes,step,type,vol)=>notes.forEach((f,i)=>tone(f,.16,type||'sine',vol||.06,i*step));
+const beamSound=()=>{sweep(260,1800,.32,'sawtooth',.045);noise(.28,.06,'highpass',2500);};
+const boomSound=big=>{noise(big?.7:.45,big?.3:.22,'lowpass',big?500:700);sweep(big?130:110,38,big?.6:.4,'sine',big?.25:.18);};
+const rainbowSound=()=>arp([523,659,784,988,1175,1319,1568,1976],.06,'sine',.055);
+const comboSound=n=>{const b=440*Math.pow(1.122,Math.min(n,6)*2);arp([b,b*1.25,b*1.5],.07,'triangle',.06);};
+const cageSound=()=>{tone(950,.07,'square',.04);tone(700,.09,'square',.035,.07);noise(.08,.05,'highpass',3000);};
+const freeSound=()=>arp([660,880,1320],.07,'sine',.06);
+const winSound=()=>arp([523,659,784,1047,784,1047,1319],.11,'triangle',.07);
+const loseSound=()=>arp([392,349,311,262],.16,'triangle',.06);
+const clickSound=()=>tone(720,.045,'sine',.04);
+const itemSound=id=>{
+  if(id==='ball'){[0,.12,.24,.36].forEach((w,i)=>tone(500+(i%2)*160,.1,'triangle',.07,w));}
+  else if(id==='lucky'){tone(1250,.5,'sine',.06);tone(1880,.45,'sine',.04,.04);}
+  else if(id==='food'){sweep(900,300,.35,'sine',.05);}
+  else if(id==='mouse'){for(let i=0;i<10;i++)tone(900+(i%2)*250,.05,'square',.025,i*.1);}
+  else if(id==='claw'){for(let i=0;i<3;i++){noise(.16,.09,'highpass',1800,i*.14);sweep(1200,500,.14,'sawtooth',.03,i*.14);}}
+  else if(id==='nip'){rainbowSound();boomSound(true);}
+};
 
 /* ---------- background music: one track per level (cycles through 10 tracks), loops ---------- */
 const MUSIC_N=10,bgmVol=()=>P.set.mvol/100*.5;
@@ -955,6 +994,12 @@ function ballPath(r,c){
 }
 function playEvt(ev){
   const x=(ev.c+.5)*cell,y=(ev.r+.5)*cell;
+  if(ev.s==='r'||ev.s==='c')beamSound();
+  else if(ev.s==='b')boomSound(false);
+  else if(ev.s==='color')rainbowSound();
+  else if(ev.s==='cross')beamSound();
+  else if(ev.s==='giant'){beamSound();boomSound(false);}
+  else if(ev.s==='bigboom')boomSound(true);
   if(ev.s==='r')beamFx(true,ev.r,1);
   else if(ev.s==='c')beamFx(false,ev.c,1);
   else if(ev.s==='b')boomFx(x,y,2);
@@ -1027,13 +1072,13 @@ async function resolve(forced,prefer,label){
     fxEvents.forEach(playEvt);
     let extra=0;
     if(label&&chain===0){
-      extra=150;toast(label,1300);meow();
+      extra=150;toast(label,1300);meow();comboSound(3);
       board.classList.add('boom');setTimeout(()=>board.classList.remove('boom'),450);
     }
     const gain=Math.round(set.size*10*(1+chain*.5))+bonus+extra;
     score+=gain;updateHud();
     popSound(chain);buzz(chain?18:10);
-    if(chain>=1){toast('คอมโบ x'+(chain+1)+'!',700);sceneCheer();}
+    if(chain>=1){toast('คอมโบ x'+(chain+1)+'!',700);sceneCheer();comboSound(chain);}
     const keys=[...set];
     if(keys.length)popup('+'+gain,keys);
     const els=[];
@@ -1077,7 +1122,7 @@ function hitCage(k){
     if(b)b.style.backgroundImage='url('+OBS.cage1+')';
     o.el.classList.add('shake');setTimeout(()=>o.el.classList.remove('shake'),320);
     popFx((C(k)+.5)*cell,(R(k)+.5)*cell,'#ffd24d',false);
-    toast('กุญแจแตกแล้ว! ตีกรงอีกครั้งเพื่อช่วยแมว',1100);badSound();
+    toast('กุญแจแตกแล้ว! ตีกรงอีกครั้งเพื่อช่วยแมว',1100);cageSound();
     return;
   }
   uncage(k);
@@ -1088,7 +1133,7 @@ function uncage(k){
   const b=o.el.querySelector('.cagebar');if(b)b.remove();
   o.el.classList.add('born');setTimeout(()=>o.el.classList.remove('born'),500);
   popFx((C(k)+.5)*cell,(R(k)+.5)*cell,'#ffe36b',true);
-  rescueLeft=Math.max(0,rescueLeft-1);
+  rescueLeft=Math.max(0,rescueLeft-1);freeSound();
   toast('ช่วยแมวออกจากกรงแล้ว!',900);
 }
 const rescueDone=()=>kind==='rescue'&&rescueLeft<=0;
@@ -1352,7 +1397,16 @@ function startLevel(l,intro){
   newBoard();updateHud();sceneSet(l);
   musicFor(l);
   if(intro)toast('ด่าน '+l+': '+goalText(p)+' ใน '+moves+' ตา'+(gdir!=='down'?' · แมวจะเลื่อน'+GTXT[gdir]:''),3400);
-  setTimeout(()=>{busy=false;armHint();},900);
+  setTimeout(async()=>{
+    // matches already on the fresh board (e.g. 2x2 blocks) clear right away, for free
+    if(ended||level!==l){return;}
+    if(findGroups().length){
+      await resolve(null,null,null);
+      score=0;updateHud();
+      if(!findMove()){newBoard();await sleep(900);if(findGroups().length)await resolve(null,null,null);score=0;updateHud();}
+    }
+    busy=false;armHint();
+  },900);
 }
 let bonusUsed=0;
 async function finishLevel(){
@@ -1378,7 +1432,7 @@ function win(){
   P.stars[level]=Math.max(prev,stars);
   const rw=giveReward(stars,prev);
   LB.sync();
-  meow();setTimeout(meow,260);confettiFx();
+  meow();setTimeout(meow,260);winSound();confettiFx();
   showCard({img:1,title:'ผ่านด่าน '+level+'!',stars,
     text:kind!=='score'?'ทำภารกิจสำเร็จ เหลือ '+Math.max(0,moves)+' ตา':'ได้ '+fmt(score)+' คะแนน'+(bonusUsed?' (รวมโบนัสตาที่เหลือ '+bonusUsed+' ตา)':''),
     extra:rewardHtml(rw),
@@ -1389,7 +1443,7 @@ function win(){
     ]});
 }
 function lose(){
-  ended=true;badSound();
+  ended=true;loseSound();
   showCard({img:3,title:'ตาเดินหมดแล้ว',stars:null,
     text:kind!=='score'?'ยังทำภารกิจไม่สำเร็จ ลองอีกครั้งนะ':'ได้ '+fmt(score)+' จากเป้าหมาย '+fmt(target)+' คะแนน ลองอีกครั้งนะ',
     buttons:[{t:'เริ่มเกมใหม่',fn:()=>startLevel(level,true)},
@@ -1457,13 +1511,13 @@ async function useItem(slot,r,c){
   if(!id||busy||ended)return;
   busy=true;clearHint();unselect();
   aimSlot=null;board.classList.remove('aim');
-  P.bag[slot]=null;persist();renderDock();
+  P.bag[slot]=null;persist();renderDock();itemSound(id);
   const set=new Set();
   if(id==='food'){
     for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)if(inb(r+dr,c+dc))set.add(K(r+dr,c+dc));
     const x=(c+.5)*cell,y=(r+.5)*cell;
     dropFx('food',x,y);await sleep(380);
-    boomFx(x,y,1.7);
+    boomSound(false);boomFx(x,y,1.7);
   }else if(id==='mouse'){
     const ks=borderKeys();ks.forEach(k=>set.add(k));
     await pathFx(ks.concat([ks[0]]),1100,drawMouse);
@@ -1745,6 +1799,7 @@ function stoast(t){
 let modalActs={},resetArm=false;
 function openModal(html,acts){$('mcard').innerHTML=html;modalActs=acts||{};$('modal').hidden=false;}
 function closeModal(){$('modal').hidden=true;modalActs={};resetArm=false;}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button,.node'))clickSound();},true);
 $('mcard').addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const f=modalActs[b.dataset.act];if(f)f(b);
