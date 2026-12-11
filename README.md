@@ -47,3 +47,10 @@ Build command: empty · Output directory: `/` · add custom domain `soapyape.com
 
 ## Terms of Service
 - `/terms/` — one page for the website, all apps and games (Thai + English). Linked from Play Console → App content for each app. Never rename this URL.
+
+## Cozy Cat Combo leaderboard (Cloudflare D1)
+`functions/api/scores.js` serves `GET/POST /api/scores`. One-time setup in Cloudflare:
+1. Workers & Pages → D1 SQL database → Create database (e.g. `soapyape-scores`).
+2. Pages project `soapyape` → Settings → Bindings (Functions) → Add → D1 database → variable name `DB` → choose the database. Apply to Production (and Preview if wanted), then redeploy.
+Tables are created automatically on first request. Until `DB` is bound the game shows "ระบบอันดับยังไม่เปิดใช้งาน".
+To remove a name: D1 console → `DELETE FROM scores WHERE name = '...';`
