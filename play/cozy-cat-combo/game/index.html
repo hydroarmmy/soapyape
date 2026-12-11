@@ -455,7 +455,7 @@ function persist(){try{localStorage.setItem(KEY,JSON.stringify(P));}catch(e){}}
 /* ---------- online leaderboard (soapyape.com only) ---------- */
 const LB=(function(){
   let on=false;try{on=/(^|\.)soapyape\.com$/i.test(location.hostname);}catch(e){}
-  const NK='meow-name-v1',IK='meow-pid-v1',SK='meow-name-skip-v1';
+  const NK='meow-name-v1',IK='meow-pid-v1',SK='meow-name-skip-v1',AK='meow-avatar-v1';
   const get=k=>{try{return localStorage.getItem(k)||'';}catch(e){return '';}};
   const put=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
   let pid=get(IK);
@@ -468,45 +468,51 @@ const LB=(function(){
   const ERR={not_configured:'ระบบอันดับยังไม่เปิดใช้งาน',name_not_allowed:'ชื่อนี้ใช้ไม่ได้ ลองชื่ออื่นนะ',bad_name:'กรอกชื่อก่อนนะ',slow_down:'ส่งบ่อยเกินไป รอสักครู่แล้วลองใหม่',network:'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง'};
   const st=document.createElement('style');
   st.textContent='.lbl{list-style:none;margin:6px 0;padding:0;max-height:42vh;overflow:auto;display:grid;gap:5px;text-align:left}'+
-    '.lbl li{display:grid;grid-template-columns:30px 1fr auto;gap:8px;align-items:center;background:#fff;border:2px solid var(--paper-edge);border-radius:12px;padding:6px 10px;font-size:15px}'+
+    '.lbl li{display:grid;grid-template-columns:26px 28px 1fr auto;gap:8px;align-items:center;background:#fff;border:2px solid var(--paper-edge);border-radius:12px;padding:6px 10px;font-size:15px}'+
     '.lbl li.me{background:#fff2c9}.lbl b{font-variant-numeric:tabular-nums}.lbl .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
     '.lbl .sc{font-size:13px;opacity:.85;white-space:nowrap}.lbname{width:100%;font:inherit;font-size:18px;padding:10px 12px;border-radius:14px;border:2px solid var(--paper-edge);margin:8px 0;text-align:center}'+
-    '.lbmsg{min-height:20px;margin:4px 0;font-size:14px}';
+    '.lbmsg{min-height:20px;margin:4px 0;font-size:14px}.lbav{width:28px;height:28px;image-rendering:pixelated}'+
+    '.avpick{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;width:100%}.avb{border:2px solid var(--paper-edge);background:#fff;border-radius:12px;padding:3px;cursor:pointer;line-height:0}.avb img{width:100%;image-rendering:pixelated}.avb.on{border-color:var(--accent);background:#fff2c9;box-shadow:0 0 0 2px var(--accent)}'+
+    '.pl{position:absolute;z-index:4;display:flex;flex-direction:column;align-items:center;gap:1px;pointer-events:none}.pl img{width:30px;height:30px;image-rendering:pixelated;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}.pl i{font-style:normal;font-weight:700;font-size:11px;line-height:1.2;max-width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(255,255,255,.92);color:#1d2f55;border-radius:5px;padding:1px 5px;box-shadow:0 1px 2px rgba(0,0,0,.3)}.pl.me i{background:#ffe36b}';
   document.head.appendChild(st);
   const name=()=>get(NK);
+  const avatar=()=>{const a=parseInt(get(AK),10);return a>=0&&a<IMGS.length?a:0;};
   let lastSent='';
   function tellParent(){try{if(window.parent&&window.parent!==window)window.parent.postMessage({type:'lb-refresh'},location.origin);}catch(e){}}
-  function send(nm){
-    const m=mine();
-    return fetch('/api/scores',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:pid,name:nm,level:m.level,stars:m.stars})})
-      .then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>{if(!ok)throw j;lastSent=nm+'|'+m.level+'|'+m.stars;tellParent();return j;});
+  function send(nm,av){
+    const m=mine();if(av==null)av=avatar();
+    return fetch('/api/scores',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:pid,name:nm,level:m.level,stars:m.stars,avatar:av})})
+      .then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>{if(!ok)throw j;lastSent=nm+'|'+m.level+'|'+m.stars+'|'+av;playersAt=0;tellParent();return j;});
   }
   // silent background sync after the player has set a name
   function sync(){
     if(!on||!name())return;
-    const m=mine();if(lastSent===name()+'|'+m.level+'|'+m.stars)return;
+    const m=mine();if(lastSent===name()+'|'+m.level+'|'+m.stars+'|'+avatar())return;
     send(name()).catch(()=>{});
   }
   function nameForm(opts){
     opts=opts||{};
     const first=!!opts.first;
+    let sel=opts.av!=null?opts.av:avatar();
+    const pick={};IMGS.forEach((_,k)=>{pick['av'+k]=()=>{sel=k;document.querySelectorAll('.avb').forEach((b,j)=>b.classList.toggle('on',j===k));};});
     openModal('<h2>'+(first?'ตั้งชื่อเล่นก่อนเล่น':'ชื่อบนตารางอันดับ')+'</h2>'+
       '<p class="minfo2">ชื่อจะแสดงบนตารางอันดับของเว็บ พร้อมด่านที่คุณเล่นถึง และอัปเดตให้อัตโนมัติ</p>'+
+      '<p class="minfo2" style="margin:2px 0">เลือกแมวของคุณ</p><div class="avpick">'+IMGS.map((im,k)=>'<button type="button" class="avb'+(k===sel?' on':'')+'" data-act="av'+k+'" aria-label="แมวแบบที่ '+(k+1)+'"><img src="'+im+'" alt=""></button>').join('')+'</div>'+
       '<input class="lbname" id="lbName" maxlength="16" autocomplete="nickname" placeholder="ชื่อเล่น (ไม่เกิน 16 ตัวอักษร)" value="'+esc(name())+'">'+
       '<p class="lbmsg" id="lbMsg">'+(opts.err?esc(opts.err):'อย่าใส่ข้อมูลส่วนตัว เพราะทุกคนเห็นชื่อนี้')+'</p>'+
       '<div class="btns"><button type="button" class="btn" data-act="go">'+(first?'เริ่มเล่น':'บันทึก')+'</button>'+
       '<button type="button" class="btn ghost" data-act="skip">'+(first?'ข้าม (ไม่ขึ้นอันดับ)':'ยกเลิก')+'</button></div>',
       {go:()=>{
         const inp=document.getElementById('lbName');const nm=(inp?inp.value:'').trim();
-        if(!nm){nameForm({first,err:ERR.bad_name,done:opts.done});return;}
+        if(!nm){nameForm({first,err:ERR.bad_name,done:opts.done,av:sel});return;}
         const msg=document.getElementById('lbMsg');if(msg)msg.textContent='กำลังบันทึก...';
-        send(nm).then(()=>{put(NK,nm);put(SK,'');closeModal();if(opts.done)opts.done();})
-          .catch(e=>{nameForm({first,err:ERR[e&&e.error]||ERR.network,done:opts.done});});
-      },skip:()=>{if(first)put(SK,'1');closeModal();if(opts.done)opts.done();}});
+        send(nm,sel).then(()=>{put(NK,nm);put(AK,String(sel));put(SK,'');closeModal();if(opts.done)opts.done();})
+          .catch(e=>{nameForm({first,err:ERR[e&&e.error]||ERR.network,done:opts.done,av:sel});});
+      },...pick,skip:()=>{if(first)put(SK,'1');closeModal();if(opts.done)opts.done();}});
     setTimeout(()=>{const i=document.getElementById('lbName');if(i)i.focus({preventScroll:true});},50);
   }
   function list(d){
-    const rows=(d.top||[]).map((r,i)=>'<li'+(d.me&&d.me.name===r.name&&d.me.level===r.level&&d.me.stars===r.stars?' class="me"':'')+'><b>'+(i+1)+'</b><span class="nm">'+esc(r.name)+'</span><span class="sc">ด่าน '+r.level+'</span></li>').join('');
+    const rows=(d.top||[]).map((r,i)=>'<li'+(r.mine?' class="me"':'')+'><b>'+(i+1)+'</b><img class="lbav" src="'+IMGS[(r.avatar|0)%IMGS.length]+'" alt=""><span class="nm">'+esc(r.name)+'</span><span class="sc">ด่าน '+r.level+'</span></li>').join('');
     openModal('<h2>อันดับผู้เล่น</h2><p class="minfo2">จัดอันดับจากด่านที่เล่นถึง ถ้าเท่ากันดูจากดาวรวม</p>'+
       (rows?'<ul class="lbl">'+rows+'</ul>':'<p class="minfo2">ยังไม่มีใครบนตารางอันดับ เป็นคนแรกเลย!</p>')+
       (d.me?'<p class="minfo2">อันดับของคุณ: #'+d.me.rank+' · '+esc(d.me.name)+' · ด่าน '+d.me.level+'</p>':'')+
@@ -521,6 +527,15 @@ const LB=(function(){
       openModal('<h2>อันดับผู้เล่น</h2><p class="minfo2">'+(ERR[e&&e.error]||ERR.network)+'</p><div class="btns"><button type="button" class="btn ghost" data-act="close">ปิด</button></div>',{close:closeModal});
     });
   }
+  // other players for the adventure map (top of the board), cached for a minute
+  let playersAt=0,playersData=[];
+  function players(cb){
+    if(!on){cb([]);return;}
+    if(Date.now()-playersAt<60000){cb(playersData);return;}
+    fetch('/api/scores?id='+encodeURIComponent(pid),{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{
+      playersData=(j.top||[]).filter(x=>!x.mine);playersAt=Date.now();cb(playersData);
+    }).catch(()=>cb(playersData));
+  }
   // called when the player taps Start: ask for a nickname once
   function gate(go){
     if(!on||name()||get(SK)==='1'){go();return;}
@@ -532,7 +547,7 @@ const LB=(function(){
     b.addEventListener('click',()=>open());
     setTimeout(sync,1500);
   }
-  return {on,open,sync,gate};
+  return {on,open,sync,gate,players,avatar,name};
 })();
 
 /* ---------- sound ---------- */
@@ -1756,6 +1771,30 @@ function curvePath(pts){
   }
   const l=pts[pts.length-1];return d+' L'+l[0]+' '+l[1];
 }
+let mapPts=null,mapW=0;
+// player tags (cat icon + name) next to the level each player has reached; web only
+function drawPlayers(){
+  const cv=$('mapcanvas');if(!cv||!mapPts||!LB.on)return;
+  cv.querySelectorAll('.pl').forEach(e=>e.remove());
+  const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const me=LB.name();
+  LB.players(list=>{
+    cv.querySelectorAll('.pl').forEach(e=>e.remove());
+    const by={};
+    if(me)by[Math.min(P.lvl,LEVELS)]=[{n:me,a:LB.avatar(),me:true}];
+    (list||[]).forEach(x=>{const l=Math.min(LEVELS,x.level|0);if(l<1)return;const a=by[l]=by[l]||[];if(a.length<3)a.push({n:x.name,a:x.avatar|0});});
+    let h='';
+    for(const l in by){
+      const q=mapPts[l-1];if(!q)continue;
+      const right=q[0]<mapW/2;
+      by[l].forEach((pl,k)=>{
+        const x=right?q[0]+36+k*40:q[0]-36-k*40,y=q[1];
+        h+='<div class="pl'+(pl.me?' me':'')+'" style="left:'+x+'px;top:'+y+'px;transform:translate('+(right?'0':'-100%')+',-62%)"><i>'+esc(pl.n)+'</i><img src="'+IMGS[pl.a%IMGS.length]+'" alt=""></div>';
+      });
+    }
+    cv.insertAdjacentHTML('beforeend',h);
+  });
+}
 function renderMap(){
   const cv=$('mapcanvas'),sc=$('mapscroll');
   const W=Math.max(280,sc.clientWidth||320),H=LEVELS*SPC+220;
@@ -1794,6 +1833,8 @@ function renderMap(){
   }
   h+='<span class="avatar u-avatar" style="left:'+pts[cur-1][0]+'px;top:'+pts[cur-1][1]+'px"></span>';
   cv.innerHTML=h;
+  mapPts=pts;mapW=W;
+  drawPlayers();
   const sp=cv.querySelector('#mpath');
   if(sp&&sp.getTotalLength){
     const len=sp.getTotalLength(),cy=pts[cur-1][1];let dh='';

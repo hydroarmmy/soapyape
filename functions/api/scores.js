@@ -9,7 +9,7 @@
 //      | "number-garden"  (table `scores_ng`, tie-break = score = best single-level score)
 
 const GAMES = {
-  'cozy-cat-combo': { table: 'scores', tie: 'stars', maxLevel: 50, tieMax: (level) => level * 3 },
+  'cozy-cat-combo': { table: 'scores', tie: 'stars', maxLevel: 50, tieMax: (level) => level * 3, avatars: 6 },
   'number-garden': { table: 'scores_ng', tie: 'score', maxLevel: 500, tieMax: () => 10000000 },
 };
 
@@ -26,6 +26,7 @@ function gameOf(request) {
   return GAMES[g] || null;
 }
 
+let avatarReady = {};
 async function ensure(db, cfg) {
   const t = cfg.table;
   await db.batch([
@@ -34,6 +35,11 @@ async function ensure(db, cfg) {
     db.prepare('CREATE TABLE IF NOT EXISTS ratelimit (ip TEXT NOT NULL, t INTEGER NOT NULL)'),
     db.prepare('CREATE INDEX IF NOT EXISTS ratelimit_ip ON ratelimit (ip, t)'),
   ]);
+  // avatar column (cat icon index) was added later: add it to tables created before
+  if (cfg.avatars && !avatarReady[t]) {
+    try { await db.prepare(`ALTER TABLE ${t} ADD COLUMN avatar INTEGER NOT NULL DEFAULT 0`).run(); } catch (e) { /* already there */ }
+    avatarReady[t] = true;
+  }
 }
 
 function cleanName(raw) {
@@ -53,7 +59,9 @@ async function rankOf(db, cfg, row) {
 }
 
 function meOf(cfg, row, rank) {
-  return { name: row.name, level: row.level, [cfg.tie]: row[cfg.tie], rank };
+  const o = { name: row.name, level: row.level, [cfg.tie]: row[cfg.tie], rank };
+  if (cfg.avatars) o.avatar = row.avatar | 0;
+  return o;
 }
 
 export async function onRequestGet({ request, env }) {
@@ -65,12 +73,15 @@ export async function onRequestGet({ request, env }) {
     const url = new URL(request.url);
     const id = (url.searchParams.get('id') || '').slice(0, 64);
     const { table: t, tie } = cfg;
-    const { results } = await env.DB
-      .prepare(`SELECT name, level, ${tie} FROM ${t} ORDER BY level DESC, ${tie} DESC, updated ASC LIMIT 20`)
+    const av = cfg.avatars ? ', avatar' : '';
+    const { results: raw } = await env.DB
+      .prepare(`SELECT id, name, level, ${tie}${av} FROM ${t} ORDER BY level DESC, ${tie} DESC, updated ASC LIMIT 20`)
       .all();
+    // never expose player ids: only flag the caller's own row
+    const results = (raw || []).map(({ id: rid, ...rest }) => (rid === id ? { ...rest, mine: true } : rest));
     let me = null;
     if (/^[A-Za-z0-9_-]{8,64}$/.test(id)) {
-      const row = await env.DB.prepare(`SELECT name, level, ${tie}, updated FROM ${t} WHERE id = ?1`).bind(id).first();
+      const row = await env.DB.prepare(`SELECT name, level, ${tie}, updated${av} FROM ${t} WHERE id = ?1`).bind(id).first();
       if (row) me = meOf(cfg, row, await rankOf(env.DB, cfg, row));
     }
     return json({ top: results || [], me });
@@ -95,6 +106,7 @@ export async function onRequestPost({ request, env }) {
   const level = Number(body.level);
   const tieVal = Number(body[tie]);
   const name = cleanName(body.name);
+  const avatar = cfg.avatars ? Math.max(0, Math.min(cfg.avatars - 1, Number.isInteger(Number(body.avatar)) ? Number(body.avatar) : 0)) : 0;
 
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(id)) return json({ error: 'bad_id' }, 400);
   if (!Number.isInteger(level) || level < 1 || level > cfg.maxLevel) return json({ error: 'bad_level' }, 400);
@@ -117,8 +129,13 @@ export async function onRequestPost({ request, env }) {
 
     const old = await env.DB.prepare(`SELECT level, ${tie}, updated FROM ${t} WHERE id = ?1`).bind(id).first();
     if (!old) {
-      await env.DB.prepare(`INSERT INTO ${t} (id, name, level, ${tie}, updated) VALUES (?1, ?2, ?3, ?4, ?5)`)
-        .bind(id, name, level, tieVal, now).run();
+      if (cfg.avatars) {
+        await env.DB.prepare(`INSERT INTO ${t} (id, name, level, ${tie}, updated, avatar) VALUES (?1, ?2, ?3, ?4, ?5, ?6)`)
+          .bind(id, name, level, tieVal, now, avatar).run();
+      } else {
+        await env.DB.prepare(`INSERT INTO ${t} (id, name, level, ${tie}, updated) VALUES (?1, ?2, ?3, ?4, ?5)`)
+          .bind(id, name, level, tieVal, now).run();
+      }
     } else {
       const better = level > old.level || (level === old.level && tieVal > old[tie]);
       if (better) {
@@ -127,8 +144,9 @@ export async function onRequestPost({ request, env }) {
       } else {
         await env.DB.prepare(`UPDATE ${t} SET name = ?2 WHERE id = ?1`).bind(id, name).run();
       }
+      if (cfg.avatars) await env.DB.prepare(`UPDATE ${t} SET avatar = ?2 WHERE id = ?1`).bind(id, avatar).run();
     }
-    const row = await env.DB.prepare(`SELECT name, level, ${tie}, updated FROM ${t} WHERE id = ?1`).bind(id).first();
+    const row = await env.DB.prepare(`SELECT name, level, ${tie}, updated${cfg.avatars ? ', avatar' : ''} FROM ${t} WHERE id = ?1`).bind(id).first();
     return json({ ok: true, me: meOf(cfg, row, await rankOf(env.DB, cfg, row)) });
   } catch (e) {
     return json({ error: 'server' }, 500);
