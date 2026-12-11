@@ -1,8 +1,18 @@
-// Leaderboard API for Cozy Cat Combo (Cloudflare Pages Functions + D1).
+// Leaderboard API for SoapyApe browser games (Cloudflare Pages Functions + D1).
 // Needs a D1 database bound to this Pages project with the variable name DB.
 // Tables are created automatically on first use.
+//
+//   GET  /api/scores?game=<game>&id=<player id>   -> { top: [...20], me }
+//   POST /api/scores?game=<game>  { id, name, level, <tie> }
+//
+// game = "cozy-cat-combo" (default, table `scores`, tie-break = stars)
+//      | "number-garden"  (table `scores_ng`, tie-break = score = best single-level score)
 
-const MAX_LEVEL = 50;
+const GAMES = {
+  'cozy-cat-combo': { table: 'scores', tie: 'stars', maxLevel: 50, tieMax: (level) => level * 3 },
+  'number-garden': { table: 'scores_ng', tie: 'score', maxLevel: 500, tieMax: () => 10000000 },
+};
+
 const BAD = /(fuck|shit|bitch|cunt|dick|porn|nazi|rape|เหี้ย|ควย|หี|เย็ด|สัส|ไอ้สัตว์|อีดอก|แม่ง|พ่อมึง|แม่มึง|ชาติหมา|http|www\.|\.com|\.net|\.th|line\s*id|@)/i;
 
 const json = (obj, status = 200, extra = {}) =>
@@ -11,10 +21,16 @@ const json = (obj, status = 200, extra = {}) =>
     headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...extra },
   });
 
-async function ensure(db) {
+function gameOf(request) {
+  const g = new URL(request.url).searchParams.get('game') || 'cozy-cat-combo';
+  return GAMES[g] || null;
+}
+
+async function ensure(db, cfg) {
+  const t = cfg.table;
   await db.batch([
-    db.prepare('CREATE TABLE IF NOT EXISTS scores (id TEXT PRIMARY KEY, name TEXT NOT NULL, level INTEGER NOT NULL, stars INTEGER NOT NULL, updated INTEGER NOT NULL)'),
-    db.prepare('CREATE INDEX IF NOT EXISTS scores_rank ON scores (level DESC, stars DESC, updated ASC)'),
+    db.prepare(`CREATE TABLE IF NOT EXISTS ${t} (id TEXT PRIMARY KEY, name TEXT NOT NULL, level INTEGER NOT NULL, ${cfg.tie} INTEGER NOT NULL, updated INTEGER NOT NULL)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS ${t}_rank ON ${t} (level DESC, ${cfg.tie} DESC, updated ASC)`),
     db.prepare('CREATE TABLE IF NOT EXISTS ratelimit (ip TEXT NOT NULL, t INTEGER NOT NULL)'),
     db.prepare('CREATE INDEX IF NOT EXISTS ratelimit_ip ON ratelimit (ip, t)'),
   ]);
@@ -27,27 +43,35 @@ function cleanName(raw) {
   return n;
 }
 
-async function rankOf(db, row) {
+async function rankOf(db, cfg, row) {
+  const { table: t, tie } = cfg;
   const r = await db
-    .prepare('SELECT COUNT(*) AS c FROM scores WHERE level > ?1 OR (level = ?1 AND stars > ?2) OR (level = ?1 AND stars = ?2 AND updated < ?3)')
-    .bind(row.level, row.stars, row.updated)
+    .prepare(`SELECT COUNT(*) AS c FROM ${t} WHERE level > ?1 OR (level = ?1 AND ${tie} > ?2) OR (level = ?1 AND ${tie} = ?2 AND updated < ?3)`)
+    .bind(row.level, row[tie], row.updated)
     .first();
   return (r ? r.c : 0) + 1;
 }
 
+function meOf(cfg, row, rank) {
+  return { name: row.name, level: row.level, [cfg.tie]: row[cfg.tie], rank };
+}
+
 export async function onRequestGet({ request, env }) {
+  const cfg = gameOf(request);
+  if (!cfg) return json({ error: 'bad_game' }, 400);
   if (!env.DB) return json({ error: 'not_configured' }, 503);
   try {
-    await ensure(env.DB);
+    await ensure(env.DB, cfg);
     const url = new URL(request.url);
     const id = (url.searchParams.get('id') || '').slice(0, 64);
+    const { table: t, tie } = cfg;
     const { results } = await env.DB
-      .prepare('SELECT name, level, stars FROM scores ORDER BY level DESC, stars DESC, updated ASC LIMIT 20')
+      .prepare(`SELECT name, level, ${tie} FROM ${t} ORDER BY level DESC, ${tie} DESC, updated ASC LIMIT 20`)
       .all();
     let me = null;
     if (/^[A-Za-z0-9_-]{8,64}$/.test(id)) {
-      const row = await env.DB.prepare('SELECT name, level, stars, updated FROM scores WHERE id = ?1').bind(id).first();
-      if (row) me = { name: row.name, level: row.level, stars: row.stars, rank: await rankOf(env.DB, row) };
+      const row = await env.DB.prepare(`SELECT name, level, ${tie}, updated FROM ${t} WHERE id = ?1`).bind(id).first();
+      if (row) me = meOf(cfg, row, await rankOf(env.DB, cfg, row));
     }
     return json({ top: results || [], me });
   } catch (e) {
@@ -56,6 +80,8 @@ export async function onRequestGet({ request, env }) {
 }
 
 export async function onRequestPost({ request, env }) {
+  const cfg = gameOf(request);
+  if (!cfg) return json({ error: 'bad_game' }, 400);
   if (!env.DB) return json({ error: 'not_configured' }, 503);
   let body;
   try {
@@ -64,22 +90,23 @@ export async function onRequestPost({ request, env }) {
   } catch (e) {
     return json({ error: 'bad_json' }, 400);
   }
+  const { table: t, tie } = cfg;
   const id = String(body.id || '');
   const level = Number(body.level);
-  const stars = Number(body.stars);
+  const tieVal = Number(body[tie]);
   const name = cleanName(body.name);
 
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(id)) return json({ error: 'bad_id' }, 400);
-  if (!Number.isInteger(level) || level < 1 || level > MAX_LEVEL) return json({ error: 'bad_level' }, 400);
-  if (!Number.isInteger(stars) || stars < 0 || stars > level * 3) return json({ error: 'bad_stars' }, 400);
+  if (!Number.isInteger(level) || level < 1 || level > cfg.maxLevel) return json({ error: 'bad_level' }, 400);
+  if (!Number.isInteger(tieVal) || tieVal < 0 || tieVal > cfg.tieMax(level)) return json({ error: 'bad_' + tie }, 400);
   if (name.length < 1) return json({ error: 'bad_name' }, 400);
   if (BAD.test(name)) return json({ error: 'name_not_allowed' }, 400);
 
   try {
-    await ensure(env.DB);
+    await ensure(env.DB, cfg);
     const now = Math.floor(Date.now() / 1000);
 
-    // simple rate limit: 12 submissions per IP per 10 minutes
+    // simple rate limit: 12 submissions per IP per 10 minutes (shared by all games)
     const ip = request.headers.get('cf-connecting-ip') || 'unknown';
     const rl = await env.DB.prepare('SELECT COUNT(*) AS c FROM ratelimit WHERE ip = ?1 AND t > ?2').bind(ip, now - 600).first();
     if (rl && rl.c >= 12) return json({ error: 'slow_down' }, 429);
@@ -88,21 +115,21 @@ export async function onRequestPost({ request, env }) {
       env.DB.prepare('DELETE FROM ratelimit WHERE t < ?1').bind(now - 3600),
     ]);
 
-    const old = await env.DB.prepare('SELECT level, stars, updated FROM scores WHERE id = ?1').bind(id).first();
+    const old = await env.DB.prepare(`SELECT level, ${tie}, updated FROM ${t} WHERE id = ?1`).bind(id).first();
     if (!old) {
-      await env.DB.prepare('INSERT INTO scores (id, name, level, stars, updated) VALUES (?1, ?2, ?3, ?4, ?5)')
-        .bind(id, name, level, stars, now).run();
+      await env.DB.prepare(`INSERT INTO ${t} (id, name, level, ${tie}, updated) VALUES (?1, ?2, ?3, ?4, ?5)`)
+        .bind(id, name, level, tieVal, now).run();
     } else {
-      const better = level > old.level || (level === old.level && stars > old.stars);
+      const better = level > old.level || (level === old.level && tieVal > old[tie]);
       if (better) {
-        await env.DB.prepare('UPDATE scores SET name = ?2, level = ?3, stars = ?4, updated = ?5 WHERE id = ?1')
-          .bind(id, name, level, stars, now).run();
+        await env.DB.prepare(`UPDATE ${t} SET name = ?2, level = ?3, ${tie} = ?4, updated = ?5 WHERE id = ?1`)
+          .bind(id, name, level, tieVal, now).run();
       } else {
-        await env.DB.prepare('UPDATE scores SET name = ?2 WHERE id = ?1').bind(id, name).run();
+        await env.DB.prepare(`UPDATE ${t} SET name = ?2 WHERE id = ?1`).bind(id, name).run();
       }
     }
-    const row = await env.DB.prepare('SELECT name, level, stars, updated FROM scores WHERE id = ?1').bind(id).first();
-    return json({ ok: true, me: { name: row.name, level: row.level, stars: row.stars, rank: await rankOf(env.DB, row) } });
+    const row = await env.DB.prepare(`SELECT name, level, ${tie}, updated FROM ${t} WHERE id = ?1`).bind(id).first();
+    return json({ ok: true, me: meOf(cfg, row, await rankOf(env.DB, cfg, row)) });
   } catch (e) {
     return json({ error: 'server' }, 500);
   }
