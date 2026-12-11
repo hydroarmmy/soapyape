@@ -543,6 +543,38 @@ const popSound=chain=>tone(440*Math.pow(1.122,Math.min(chain,8)),.14,'sine',.08)
 const swapSound=()=>tone(300,.07,'triangle',.05);
 const badSound=()=>tone(150,.15,'square',.04);
 
+/* ---------- background music: one track per level (cycles through 10 tracks), loops ---------- */
+const MUSIC_N=10,BGM_VOL=.3;
+const bgm=new Audio();bgm.loop=true;bgm.preload='none';bgm.volume=0;
+let bgmTrack='',bgmBlocked=false,bgmFadeT=0;
+const trackUrl=l=>'music/m'+String(((l-1)%MUSIC_N)+1).padStart(2,'0')+'.mp3';
+function bgmFade(to,ms,done){
+  clearInterval(bgmFadeT);const from=bgm.volume,t0=performance.now();
+  bgmFadeT=setInterval(()=>{
+    const k=Math.min(1,(performance.now()-t0)/ms);
+    bgm.volume=Math.max(0,Math.min(1,from+(to-from)*k));
+    if(k>=1){clearInterval(bgmFadeT);if(done)done();}
+  },40);
+}
+function bgmPlay(){
+  try{const pr=bgm.play();if(pr&&pr.catch)pr.catch(()=>{bgmBlocked=true;});bgmBlocked=false;}catch(e){bgmBlocked=true;}
+  bgmFade(BGM_VOL,900);
+}
+function bgmStop(){bgmFade(0,300,()=>{try{bgm.pause();}catch(e){}});}
+function musicFor(l){
+  if(!P.set.sound){bgmStop();return;}
+  const url=trackUrl(Math.max(1,Math.min(LEVELS,l|0||1)));
+  if(bgmTrack===url){if(bgm.paused)bgmPlay();return;}
+  const sw=()=>{bgmTrack=url;bgm.src=url;try{bgm.currentTime=0;}catch(e){}bgmPlay();};
+  if(bgm.paused||!bgmTrack)sw();else bgmFade(0,400,sw);
+}
+const musicSync=()=>musicFor($('game').hidden?P.lvl:level);
+document.addEventListener('pointerdown',()=>{if(bgmBlocked&&P.set.sound&&bgmTrack)bgmPlay();},{passive:true});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){try{bgm.pause();}catch(e){}}
+  else if(P.set.sound&&bgmTrack&&!bgmBlocked)bgmPlay();
+});
+
 /* ---------- tiles ---------- */
 function setSpecial(o,sp){
   o.s=sp||null;o.used=false;
@@ -1272,6 +1304,7 @@ function startLevel(l,intro){
   kind=p.kind;gdir=p.gdir;need={};(p.colors||[]).forEach(([t,n])=>{need[t]=n;});rescueLeft=p.cages||0;lockedN=p.locked||0;obstN=p.obst||0;bonusUsed=0;
   hideCard();clearHint();unselect();cancelAim();
   newBoard();updateHud();sceneSet(l);
+  musicFor(l);
   if(intro)toast('ด่าน '+l+': '+goalText(p)+' ใน '+moves+' ตา'+(gdir!=='down'?' · แมวจะเลื่อน'+GTXT[gdir]:''),3400);
   setTimeout(()=>{busy=false;armHint();},900);
 }
@@ -1650,6 +1683,7 @@ function show(n){
   if(n==='home')renderHome();
   if(n==='map')renderMap();
   if(n==='game'){layout();sceneRun();}
+  if(n==='bye')bgmStop();else if(n!=='game')musicFor(P.lvl);
 }
 function leaveGame(to){
   if(busy&&!ended)return;
@@ -1765,6 +1799,7 @@ function openSettings(){
   const tog=key=>()=>{
     P.set[key]=!P.set[key];persist();
     if(key==='sound'&&P.set.sound)tone(600,.1,'sine',.07);
+    if(key==='sound')musicSync();
     if(key==='vib'&&P.set.vib)buzz(40);
     if(key==='hint'&&!P.set.hint)clearHint();
     const arm=resetArm;openSettings();resetArm=arm;
