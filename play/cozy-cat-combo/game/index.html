@@ -551,7 +551,7 @@ const badSound=()=>tone(150,.15,'square',.04);
 const MUSIC_N=10,bgmVol=()=>P.set.mvol/100*.5;
 const bgm=new Audio();bgm.loop=true;bgm.preload='none';bgm.volume=0;
 let bgmTrack='',bgmBlocked=false,bgmFadeT=0;
-const trackUrl=l=>'music/m'+String(((l-1)%MUSIC_N)+1).padStart(2,'0')+'.mp3';
+const trackUrl=l=>l<=0?'music/home.mp3':'music/m'+String(((l-1)%MUSIC_N)+1).padStart(2,'0')+'.mp3';
 function bgmFade(to,ms,done){
   clearInterval(bgmFadeT);const from=bgm.volume,t0=performance.now();
   bgmFadeT=setInterval(()=>{
@@ -567,12 +567,12 @@ function bgmPlay(){
 function bgmStop(){bgmFade(0,300,()=>{try{bgm.pause();}catch(e){}});}
 function musicFor(l){
   if(!P.set.mvol){bgmStop();return;}
-  const url=trackUrl(Math.max(1,Math.min(LEVELS,l|0||1)));
+  const url=trackUrl(l<=0?0:Math.max(1,Math.min(LEVELS,l|0||1)));
   if(bgmTrack===url){if(bgm.paused)bgmPlay();return;}
   const sw=()=>{bgmTrack=url;bgm.src=url;try{bgm.currentTime=0;}catch(e){}bgmPlay();};
   if(bgm.paused||!bgmTrack)sw();else bgmFade(0,400,sw);
 }
-const musicSync=()=>musicFor($('game').hidden?P.lvl:level);
+const musicSync=()=>musicFor($('game').hidden?0:level);
 document.addEventListener('pointerdown',()=>{if(bgmBlocked&&P.set.mvol&&bgmTrack)bgmPlay();},{passive:true});
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){try{bgm.pause();}catch(e){}}
@@ -1687,7 +1687,7 @@ function show(n){
   if(n==='home')renderHome();
   if(n==='map')renderMap();
   if(n==='game'){layout();sceneRun();}
-  if(n==='bye')bgmStop();else if(n!=='game')musicFor(P.lvl);
+  if(n==='bye')bgmStop();else if(n==='home'||n==='map')musicFor(0);
 }
 function leaveGame(to){
   if(busy&&!ended)return;
