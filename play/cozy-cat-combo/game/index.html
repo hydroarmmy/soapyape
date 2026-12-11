@@ -1588,7 +1588,7 @@ function showAd(onDone){
   $('adclose').onclick=()=>{clearInterval(adT);ov.hidden=true;stoast('ปิดโฆษณาก่อนครบ จึงไม่ได้รางวัล');};
 }
 function randomItem(){const pool=ITEM_IDS.flatMap(x=>Array(ITEMS[x].w).fill(x));return pool[rnd(pool.length)];}
-const AD_LIMIT={fish:5,item:5,moves:5};
+const AD_LIMIT={fish:3,item:3,moves:3};
 const todayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
 function adLeft(k){if(P.ads.d!==todayKey())P.ads={d:todayKey()};return Math.max(0,AD_LIMIT[k]-(P.ads[k]|0));}
 function adUse(k){adLeft(k);P.ads[k]=(P.ads[k]|0)+1;persist();}
