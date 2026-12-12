@@ -1424,7 +1424,8 @@ const kindOf=l=>l<4?'score':['collect','rescue','score'][(l-4)%3];
 function params(l){
   const types=l<3?5:6,k=kindOf(l);
   const base=l<=3?22:Math.max(16,22-Math.floor((l-3)/6));
-  const p={types,moves:base,target:1000+(l-1)*100,kind:k,gdir:gdirOf(l)};
+  const rate=l<=48?55+2.2*l:160.6+.9*(l-48);   // points needed per move: rises steadily, slower after level 48 (works up to level 100+)
+  const p={types,moves:base,target:Math.min(1000+(l-1)*100,Math.round(rate*base/50)*50),kind:k,gdir:gdirOf(l)};
   if(k==='collect'){
     const idx=Math.floor((l-4)/3),amt=Math.min(10+Math.floor(idx/3)*2,18);
     const cs=PAIRS[idx%PAIRS.length].slice();
