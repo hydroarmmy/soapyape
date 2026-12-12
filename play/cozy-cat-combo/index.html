@@ -42,6 +42,8 @@
     .board.big li{grid-template-columns:40px 48px 1fr auto;gap:10px;font-size:24px}
     .board.big li .av,.board.big li .av img{width:48px;height:48px}
     .board.big li .av img.hat{width:200%;height:300%;max-width:none}
+    .board li .av img.acc{left:-50%;top:auto;bottom:0;width:200%;height:200%;max-width:none}
+    .board.big li .av img.acc{width:200%;height:200%}
     .board ol{padding-top:30px}
     .board.big li .lv{font-size:20px}
     .board.big li.me{padding:2px 4px}
@@ -94,9 +96,10 @@
     function render(d){
       var top=(d&&d.top)||[];
       if(!top.length){list.innerHTML='<li><p class="empty">ยังไม่มีใครบนตาราง · เป็นคนแรกเลย!</p></li>';return;}
+      function hatImgs(c){c=c|0;var o=[],a=[c%10,Math.floor(c/10)%10],i,x;for(i=0;i<2;i++){x=a[i];if(x<1||x>6||(i&&x===a[0]))continue;o.push(x===3||x>=5?'<img class="acc" src="game/acc/'+x+'.png" alt="">':'<img class="hat" src="game/hats/'+x+'.png" alt="">');}return o.join('');}
       function row(r,i){
         var me=!!r.mine;
-        return '<li'+(me?' class="me"':'')+'><span class="n">'+(i+1)+'.</span><span class="av"><img src="game/cats/'+((r.avatar|0)%6)+'.png" alt="">'+(r.hat>0&&r.hat<6?'<img class="hat" src="game/hats/'+(r.hat|0)+'.png" alt="">':'')+'</span><span class="nm">'+esc(r.name)+'</span><span class="lv">ด่าน '+r.level+'</span></li>';
+        return '<li'+(me?' class="me"':'')+'><span class="n">'+(i+1)+'.</span><span class="av"><img src="game/cats/'+((r.avatar|0)%6)+'.png" alt="">'+hatImgs(r.hat)+'</span><span class="nm">'+esc(r.name)+'</span><span class="lv">ด่าน '+r.level+'</span></li>';
       }
       list.innerHTML=top.slice(0,10).map(row).join('');
       var rest=top.slice(10,30);
