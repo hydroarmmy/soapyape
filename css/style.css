@@ -126,6 +126,7 @@ a.thumb:hover img{filter:brightness(1.08)}
 .ranks li:last-child{border-bottom:0}
 .ranks li::before{content:counter(rank) ".";flex:none;font-weight:700;color:#a8623a}
 .ranks a,.ranks span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ranks a{white-space:normal;overflow-wrap:anywhere}
 .ranks span{color:#a58f78;font-weight:400}
 .ranks a:hover{color:#1f5fbf;text-decoration:underline}
 .ranks a:focus-visible{outline:2px solid #1f5fbf;outline-offset:2px}
