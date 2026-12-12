@@ -85,7 +85,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .goals{display:flex;align-items:center;gap:10px;min-height:34px;flex-wrap:wrap}
 .gc{display:flex;align-items:center;gap:3px;font-weight:700;font-size:19px;font-variant-numeric:tabular-nums}
 .gc img{width:30px;height:30px;image-rendering:pixelated}
-.gc.hit img{animation:gcShake .5s ease-in-out}
+.gc img.shk{animation:gcShake .5s ease-in-out}
 @keyframes gcShake{0%,100%{transform:rotate(0) scale(1)}15%{transform:rotate(-14deg) scale(1.18)}35%{transform:rotate(12deg) scale(1.18)}55%{transform:rotate(-9deg) scale(1.1)}75%{transform:rotate(6deg) scale(1.05)}}
 .gc.done{opacity:.55}
 .gc.done::after{content:"✓";color:#2e9e4f;font-size:18px}
@@ -1371,9 +1371,27 @@ function updateHud(){
   $('goals').hidden=sc;$('score').hidden=!sc;$('gl').hidden=!sc;$('fill').parentNode.hidden=!sc;
   $('slbl').textContent=sc?'คะแนน':'ภารกิจ';
   if(!sc){
-    $('goals').innerHTML=kind==='collect'
-      ?Object.keys(need).map(t=>'<span class="gc'+(need[t]<=0?' done':'')+(hitT.has(+t)?' hit':'')+'"><img alt="'+CNAME[t]+'" src="'+IMGS[t]+'">'+(need[t]>0?need[t]:'')+'</span>').join('')
-      :'<span class="gc'+(rescueLeft<=0?' done':'')+'"><span class="cgi" style="background-image:url('+OBS.cage1+')"></span>'+(rescueLeft>0?'เหลือ '+rescueLeft:'')+'</span>';
+    const g=$('goals');
+    if(kind==='collect'){
+      // build the icons once per level and update them in place, so a shake is not wiped by a re-render
+      const key='c:'+level+':'+Object.keys(need).join(',');
+      if(g.dataset.k!==key){
+        g.dataset.k=key;
+        g.innerHTML=Object.keys(need).map(t=>'<span class="gc" data-t="'+t+'"><img alt="'+CNAME[t]+'" src="'+IMGS[t]+'"><span class="cn"></span></span>').join('');
+      }
+      Object.keys(need).forEach(t=>{
+        const el=g.querySelector('[data-t="'+t+'"]');if(!el)return;
+        el.classList.toggle('done',need[t]<=0);
+        el.querySelector('.cn').textContent=need[t]>0?need[t]:'';
+      });
+      hitT.forEach(t=>{
+        const im=g.querySelector('[data-t="'+t+'"] img');if(!im)return;
+        im.classList.remove('shk');void im.offsetWidth;im.classList.add('shk');
+      });
+    }else{
+      g.dataset.k='r';
+      g.innerHTML='<span class="gc'+(rescueLeft<=0?' done':'')+'"><span class="cgi" style="background-image:url('+OBS.cage1+')"></span>'+(rescueLeft>0?'เหลือ '+rescueLeft:'')+'</span>';
+    }
   }
   hitT.clear();
   $('fill').style.width=Math.min(100,score/target*100)+'%';
@@ -2145,7 +2163,7 @@ $('byeBack').addEventListener('click',()=>{clearTimeout(S_BYE);show('home');});
 $('fin').addEventListener('click',finishLevel);
 $('restart').addEventListener('click',()=>{if(!busy||ended)startLevel(level,true);});
 
-if(window.__MEOW_TEST)window.__MEOW={get grid(){return grid;},get score(){return score;},get moves(){return moves;},get busy(){return busy;},get ended(){return ended;},findMove,trySwap,lose,setMoves:v=>{moves=v;updateHud();},startLevel,finishLevel,showAd,adReward,adMoves,adLeft,buySlot,goalText,gdirOf,kindOf,findGroups,setSpecial,N,P,useItem,giveReward,buy,onSlot,openShop,borderKeys,ballPath,ITEMS,get level(){return level;},show,renderMap,openLevel,openSettings,openGuide,openDress,sceneCheer,addItem,offerFull,renderDock,canAdd,openExit,playLevel,leaveGame,LEVELS,params};
+if(window.__MEOW_TEST)window.__MEOW={get grid(){return grid;},get score(){return score;},get needOf(){return need;},get moves(){return moves;},get busy(){return busy;},get ended(){return ended;},findMove,trySwap,lose,setMoves:v=>{moves=v;updateHud();},startLevel,finishLevel,showAd,adReward,adMoves,adLeft,buySlot,goalText,gdirOf,kindOf,findGroups,setSpecial,N,P,useItem,giveReward,buy,onSlot,openShop,borderKeys,ballPath,ITEMS,get level(){return level;},show,renderMap,openLevel,openSettings,openGuide,openDress,sceneCheer,addItem,offerFull,renderDock,canAdd,openExit,playLevel,leaveGame,LEVELS,params};
 
 show('home');
 })();
