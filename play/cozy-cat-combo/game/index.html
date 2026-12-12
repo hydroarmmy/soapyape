@@ -2,7 +2,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&family=Pixelify+Sans:wght@500;700&display=swap">
 <style>
 /* Layout: one-screen game. Header, HUD pills with goal bar, then a square cat board that fills the remaining space. Single bright sky-blue look, matching the cat sheet. */
 :root{
@@ -62,6 +62,10 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .scene{position:relative;flex:none;height:clamp(84px,15dvh,150px);border-radius:16px;overflow:hidden;box-shadow:0 3px 0 var(--paper-edge),0 0 0 2px #fff;background:#9ad6ff}
 .scene .gnd{position:absolute;left:0;right:0;bottom:0;height:42%}
 .scene .prop{position:absolute;line-height:0;pointer-events:none}
+.scene .say{position:absolute;z-index:200;pointer-events:none;transform:translateX(-50%);background:#fff;color:#111;border:3px solid #111;padding:2px 8px 1px;font:700 15px/1.25 'Pixelify Sans','Mali',monospace;letter-spacing:.5px;white-space:nowrap;animation:sayPop 1.5s ease-out forwards}
+.scene .say::after{content:'';position:absolute;left:50%;bottom:-10px;margin-left:-6px;border:6px solid transparent;border-top:7px solid #111;border-bottom:0}
+.scene .say::before{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-3px;border:3px solid transparent;border-top:4px solid #fff;border-bottom:0;z-index:1}
+@keyframes sayPop{0%{opacity:0;margin-top:6px;scale:.6}12%{opacity:1;margin-top:0;scale:1.08}20%{scale:1}80%{opacity:1}100%{opacity:0}}
 .scene .walker{position:absolute;left:0;height:auto;image-rendering:pixelated;pointer-events:none;filter:drop-shadow(0 2px 0 rgba(10,40,90,.25));will-change:transform}
 @media (max-height:640px){.scene{display:none}}
 .adov{position:fixed;inset:0;z-index:90;background:rgba(10,30,70,.85);display:grid;place-items:center;padding:16px}
@@ -1100,13 +1104,13 @@ async function resolve(forced,prefer,label){
     fxEvents.forEach(playEvt);
     let extra=0;
     if(label&&chain===0){
-      extra=150;toast(label,1300);meow();comboSound(3);
+      extra=150;toast(label,1300);meow();comboSound(3);sceneCheer(3);
       board.classList.add('boom');setTimeout(()=>board.classList.remove('boom'),450);
     }
     const gain=Math.round(set.size*10*(1+chain*.5))+bonus+extra;
     score+=gain;updateHud();
     popSound(chain);buzz(chain?18:10);
-    if(chain>=1){toast('คอมโบ x'+(chain+1)+'!',700);sceneCheer();comboSound(chain);}
+    if(chain>=1){toast('คอมโบ x'+(chain+1)+'!',700);sceneCheer(Math.min(3,chain));comboSound(chain);}
     const keys=[...set];
     if(keys.length)popup('+'+gain,keys);
     const els=[];
@@ -1454,7 +1458,7 @@ async function finishLevel(){
   win();
 }
 function win(){
-  ended=true;sceneCheer();
+  ended=true;sceneCheer(3);
   $('fin').hidden=true;
   const stars=starsFor(score),prev=P.stars[level]||(level<P.lvl?1:0);
   P.stars[level]=Math.max(prev,stars);
@@ -1785,7 +1789,19 @@ function sceneSet(l){
   }
   sceneRun();
 }
-function sceneCheer(){sc.walkers.forEach((w,i)=>{w.hop=-i*.06;});}
+const CHEER=[['YAY !','NICE !','MEOW !','GOOD !'],['WOW !','GREAT !','COOL !','YAY !!'],['AMAZING !','SUPER !!','PURRFECT !','COMBO !!!']];
+function sceneCheer(level){
+  sc.walkers.forEach((w,i)=>{w.hop=-i*.06;});
+  const lv=Math.max(1,Math.min(3,level|0||1)),el=$('scene');
+  const n=Math.min(sc.walkers.length,lv>=3?3:lv>=2?2:1),order=sc.walkers.slice().sort(()=>Math.random()-.5).slice(0,n);
+  const words=CHEER[lv-1].slice().sort(()=>Math.random()-.5);
+  order.forEach((w,i)=>{
+    if(w.say){clearTimeout(w.sayT);w.say.remove();}
+    const b=document.createElement('div');b.className='say';b.textContent=words[i%words.length];
+    el.appendChild(b);w.say=b;w.sayLift=i*12;
+    w.sayT=setTimeout(()=>{if(w.say===b){b.remove();w.say=null;}},1550);
+  });
+}
 function sceneRun(){
   if(!sc.raf){sc.last=performance.now();sc.raf=requestAnimationFrame(sceneLoop);}
 }
@@ -1816,6 +1832,7 @@ function sceneFrame(dt,still){
     w.el.style.transform='translate('+Math.round(w.x)+'px,'+(-Math.round(bob+hop))+'px) scaleX('+(w.dir>0?1:-1)+')';
     w.el.style.bottom=(4+w.lane*22)+'%';
     w.el.style.zIndex=String(Math.round(100-w.lane*100));
+    if(w.say){const bw=w.say.offsetWidth||70;w.say.style.left=Math.max(bw/2+2,Math.min(W-bw/2-2,Math.round(w.x+w.size/2)))+'px';w.say.style.bottom='calc('+(4+w.lane*22)+'% + '+Math.round(w.size*1.02+8+(w.sayLift||0))+'px)';}
   }
 }
 
@@ -2124,7 +2141,7 @@ $('byeBack').addEventListener('click',()=>{clearTimeout(S_BYE);show('home');});
 $('fin').addEventListener('click',finishLevel);
 $('restart').addEventListener('click',()=>{if(!busy||ended)startLevel(level,true);});
 
-if(window.__MEOW_TEST)window.__MEOW={get grid(){return grid;},get score(){return score;},get moves(){return moves;},get busy(){return busy;},get ended(){return ended;},findMove,trySwap,lose,setMoves:v=>{moves=v;updateHud();},startLevel,finishLevel,showAd,adReward,adMoves,adLeft,buySlot,goalText,gdirOf,kindOf,findGroups,setSpecial,N,P,useItem,giveReward,buy,onSlot,openShop,borderKeys,ballPath,ITEMS,get level(){return level;},show,renderMap,openLevel,openSettings,openGuide,openDress,addItem,offerFull,renderDock,canAdd,openExit,playLevel,leaveGame,LEVELS,params};
+if(window.__MEOW_TEST)window.__MEOW={get grid(){return grid;},get score(){return score;},get moves(){return moves;},get busy(){return busy;},get ended(){return ended;},findMove,trySwap,lose,setMoves:v=>{moves=v;updateHud();},startLevel,finishLevel,showAd,adReward,adMoves,adLeft,buySlot,goalText,gdirOf,kindOf,findGroups,setSpecial,N,P,useItem,giveReward,buy,onSlot,openShop,borderKeys,ballPath,ITEMS,get level(){return level;},show,renderMap,openLevel,openSettings,openGuide,openDress,sceneCheer,addItem,offerFull,renderDock,canAdd,openExit,playLevel,leaveGame,LEVELS,params};
 
 show('home');
 })();
