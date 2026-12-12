@@ -163,6 +163,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .slot{flex:1 1 0;min-width:0;max-width:52px;aspect-ratio:1;border-radius:16px;border:0;background:var(--paper);box-shadow:0 3px 0 var(--paper-edge);padding:4px;cursor:pointer;display:grid;place-items:center;transition:transform .15s}
 .slot img{width:min(var(--isp,44px),100%);height:auto;max-width:none;image-rendering:pixelated;display:block}
 .slot:active{transform:translateY(2px)}
+.slot{position:relative}.slot .cnt{position:absolute;right:2px;bottom:1px;font-size:12px;font-weight:700;line-height:1;background:rgba(18,48,94,.85);color:#fff;border-radius:8px;padding:2px 5px}
 .slot.empty{background:rgba(255,255,255,.45);box-shadow:none;border:2px dashed #7fb0e8}
 .slot.on{transform:translateY(-4px);box-shadow:0 0 0 3px var(--accent),0 0 14px rgba(255,154,60,.9)}
 .shopbtn{width:52px;height:52px;border-radius:16px;background:var(--accent);color:var(--accent-ink);box-shadow:0 3px 0 var(--accent-edge)}
@@ -444,13 +445,28 @@ const ITEMS={
   nip:{name:'แคทนิป',desc:'แมวทั้งกระดานหายหมดทุกตัว',price:200,aim:false,w:1}
 };
 const ITEM_IDS=Object.keys(ITEMS);
-const BAG_SIZE=3,BAG_MAX=5,SLOT_PRICE={4:300,5:600};
+const BAG_SIZE=3,BAG_MAX=5,SLOT_PRICE={4:300,5:600},STACK_MAX=9;
+// bag slots are null or {id,n}: identical items share a slot (up to STACK_MAX)
+const canAdd=id=>P.bag.some(sl=>!sl||(sl.id===id&&sl.n<STACK_MAX));
+function addItem(id){
+  const sl=P.bag.find(x=>x&&x.id===id&&x.n<STACK_MAX);
+  if(sl){sl.n++;return true;}
+  const i=P.bag.indexOf(null);
+  if(i<0)return false;
+  P.bag[i]={id,n:1};return true;
+}
 function loadSave(){
   let s={};
   try{s=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){}
   const raw=Array.isArray(s.bag)?s.bag:[];
   const n=Math.min(BAG_MAX,Math.max(BAG_SIZE,s.slots|0));
-  const bag=Array.from({length:n},(_,i)=>ITEMS[raw[i]]?raw[i]:null);
+  const bag=Array.from({length:n},(_,i)=>{
+    const x=raw[i];
+    if(typeof x==='string')return ITEMS[x]?{id:x,n:1}:null;            // old saves: one item per slot
+    if(x&&typeof x==='object'&&ITEMS[x.id]&&x.n>=1)return {id:x.id,n:Math.min(STACK_MAX,x.n|0)};
+    return null;
+  });
+  for(let i=0;i<bag.length;i++)for(let j=i+1;j<bag.length;j++)if(bag[i]&&bag[j]&&bag[i].id===bag[j].id&&bag[i].n+bag[j].n<=STACK_MAX){bag[i].n+=bag[j].n;bag[j]=null;}
   const st=s.set&&typeof s.set==='object'?s.set:{};
   const stars={};
   if(s.stars&&typeof s.stars==='object')for(const k in s.stars){const v=s.stars[k]|0;if(v>=1&&v<=3)stars[k]=v;}
@@ -1451,6 +1467,7 @@ function win(){
       {t:'เล่นด่านนี้อีกครั้ง',fn:()=>startLevel(level,true)},
       ...(level>=LEVELS?[]:[{t:'แผนที่',fn:()=>leaveGame('map')}])
     ]});
+  if(rw.pending)setTimeout(()=>offerFull(rw.item),450);
 }
 function lose(){
   ended=true;loseSound();
@@ -1471,9 +1488,9 @@ function giveReward(stars,prev){
   if(first){
     rw=null;let full=false;
     if(Math.random()<.35){
-      const i=P.bag.indexOf(null);
-      if(i>=0){const pool=ITEM_IDS.flatMap(x=>Array(ITEMS[x].w).fill(x));const id=pool[rnd(pool.length)];P.bag[i]=id;rw={item:id};}
-      else full=true;
+      const id=randomItem();
+      if(addItem(id))rw={item:id};
+      else rw={item:id,pending:true};     // bag full: the player chooses (buy a slot / take fish)
     }
     if(!rw){const n=[0,20,30,45][stars];P.fish+=n;rw={fish:n,full};}
   }
@@ -1486,17 +1503,19 @@ function giveReward(stars,prev){
 function rewardHtml(rw){
   if(rw.repeat)return '<p><small>ด่านนี้เคยผ่านแล้ว จึงไม่ได้รางวัลซ้ำ</small></p>';
   if(rw.up)return '<div class="reward"><span class="ri">'+ICON.fish+'</span><span>ดาวเพิ่มขึ้น ได้ปลา <b>+'+rw.fish+'</b></span></div>';
+  if(rw.pending)return '<div class="reward"><span class="ri">'+ICON[rw.item]+'</span><span>ได้ไอเทมสุ่ม <b>'+ITEMS[rw.item].name+'</b><br><small>กระเป๋าเต็ม · เลือกวิธีรับในหน้าต่างถัดไป</small></span></div>';
   if(rw.item)return '<div class="reward"><span class="ri">'+ICON[rw.item]+'</span><span>ได้ไอเทมสุ่ม<br><b>'+ITEMS[rw.item].name+'</b></span></div>';
   return '<div class="reward"><span class="ri">'+ICON.fish+'</span><span>ได้ปลา <b>+'+rw.fish+'</b>'+(rw.full?'<br><small>กระเป๋าเต็ม จึงได้ปลาแทนไอเทม</small>':'')+'</span></div>';
 }
 function renderDock(){
   $('fish').textContent=fmt(P.fish);$('mfish').textContent=fmt(P.fish);
   const box=$('slots');box.innerHTML='';
-  P.bag.forEach((id,i)=>{
+  P.bag.forEach((sl,i)=>{
+    const id=sl&&sl.id;
     const b=document.createElement('button');b.type='button';
     b.className='slot'+(id?'':' empty')+(aimSlot===i?' on':'');
     b.setAttribute('aria-label',id?'ใช้ '+ITEMS[id].name:'ช่องว่าง แตะเพื่อไปร้านค้า');
-    if(id)b.innerHTML=ICON[id];
+    if(id)b.innerHTML=ICON[id]+'<span class="cnt">×'+sl.n+'</span>';
     b.addEventListener('click',()=>onSlot(i));
     box.appendChild(b);
   });
@@ -1506,7 +1525,7 @@ function cancelAim(){
   aimSlot=null;board.classList.remove('aim');renderDock();
 }
 function onSlot(i){
-  const id=P.bag[i];
+  const id=P.bag[i]&&P.bag[i].id;
   if(!id){openShop();return;}
   if(busy||ended)return;
   if(aimSlot===i){cancelAim();return;}
@@ -1517,11 +1536,12 @@ function onSlot(i){
   }else useItem(i);
 }
 async function useItem(slot,r,c){
-  const id=P.bag[slot];
+  const id=P.bag[slot]&&P.bag[slot].id;
   if(!id||busy||ended)return;
   busy=true;clearHint();unselect();
   aimSlot=null;board.classList.remove('aim');
-  P.bag[slot]=null;persist();renderDock();itemSound(id);
+  if(--P.bag[slot].n<=0)P.bag[slot]=null;
+  persist();renderDock();itemSound(id);
   const set=new Set();
   if(id==='food'){
     for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)if(inb(r+dr,c+dc))set.add(K(r+dr,c+dc));
@@ -1588,6 +1608,18 @@ function showAd(onDone){
   $('adgo').onclick=()=>{ov.hidden=true;if(done)onDone();};
   $('adclose').onclick=()=>{clearInterval(adT);ov.hidden=true;stoast('ปิดโฆษณาก่อนครบ จึงไม่ได้รางวัล');};
 }
+let modalLock=false;
+function offerFull(id,done){
+  const it=ITEMS[id],sp=P.bag.length<BAG_MAX?SLOT_PRICE[P.bag.length+1]:0,can=sp>0&&P.fish>=sp;
+  const fin=msg=>{modalLock=false;closeModal();renderDock();if(!$('shop').hidden)renderShop(msg);else stoast(msg);if(done)done();};
+  modalLock=true;
+  openModal('<h2>กระเป๋าเต็ม</h2>'+
+    '<div class="reward"><span class="ri">'+ICON[id]+'</span><span>ได้ไอเทมสุ่ม <b>'+it.name+'</b><br><small>เลือกวิธีรับอย่างใดอย่างหนึ่ง</small></span></div>'+
+    (sp?'<button type="button" class="btn'+(can?'':' ghost')+'" data-act="slot"'+(can?'':' disabled')+'>ซื้อช่องเพิ่ม '+sp+' ปลา แล้วเก็บไอเทม</button>'+(can?'':'<p class="minfo2">ปลาไม่พอสำหรับซื้อช่อง (มี '+fmt(P.fish)+' ตัว)</p>'):'<p class="minfo2">ขยายกระเป๋าเต็ม '+BAG_MAX+' ช่องแล้ว</p>')+
+    '<button type="button" class="btn ghost" data-act="fish">รับปลาแทน +'+it.price+' ตัว</button>',
+    {slot:()=>{if(!can)return;P.fish-=sp;P.bag.push(null);P.slots=P.bag.length;addItem(id);persist();freeSound();fin('ซื้อช่องเพิ่มและเก็บ '+it.name+' แล้ว');},
+     fish:()=>{P.fish+=it.price;persist();fin('รับปลาแทน +'+it.price+' ตัว');}});
+}
 function randomItem(){const pool=ITEM_IDS.flatMap(x=>Array(ITEMS[x].w).fill(x));return pool[rnd(pool.length)];}
 const AD_LIMIT={fish:3,item:3,moves:3};
 const todayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
@@ -1600,12 +1632,11 @@ function askAd(kind,onDone){
 }
 const FULLMSG='กระเป๋าเต็ม ใช้ไอเทมก่อน หรือซื้อช่องเพิ่ม';
 function adReward(kind){
-  if(kind==='item'&&P.bag.indexOf(null)<0)return renderShop(FULLMSG);
   if(adLeft(kind)<=0)return renderShop('วันนี้ดูโฆษณาประเภทนี้ครบแล้ว พรุ่งนี้มาใหม่นะ');
   askAd(kind,()=>{
     let msg;
     if(kind==='fish'){P.fish+=100;msg='ได้ปลา +100 ตัว';}
-    else{const i=P.bag.indexOf(null),id=randomItem();P.bag[i]=id;msg='ได้ '+ITEMS[id].name;}
+    else{const id=randomItem();if(addItem(id))msg='ได้ '+ITEMS[id].name;else{offerFull(id);msg='ได้ '+ITEMS[id].name+' (กระเป๋าเต็ม เลือกวิธีรับ)';}}
     persist();renderDock();
     tone(700,.1,'sine',.07);tone(940,.12,'sine',.06,.09);
     if(!$('shop').hidden)renderShop(msg);else stoast(msg);
@@ -1631,7 +1662,7 @@ function renderShop(msg){
     '<h2>ร้านปลาแมว</h2>'+
     '<div class="wallet"><span class="ri" style="width:26px;height:26px">'+ICON.fish+'</span><b>'+fmt(P.fish)+'</b><span>กระเป๋าว่าง '+free+'/'+P.bag.length+' ช่อง</span></div>'+
     adRow('fish','ดูโฆษณา รับปลา 100 ตัว',ICON.fish+'+100')+
-    adRow('item','ดูโฆษณา รับไอเทมสุ่ม','ดู',P.bag.indexOf(null)<0?'กระเป๋าเต็ม':'')+
+    adRow('item','ดูโฆษณา รับไอเทมสุ่ม','ดู')+
     (P.bag.length<BAG_MAX?'<div class="row"><span class="ri">'+SLOTICON+'</span><div class="tx"><b>ขยายกระเป๋า เป็น '+(P.bag.length+1)+' ช่อง</b><small>เก็บไอเทมได้เพิ่ม</small></div><button type="button" class="buy" data-slot="1" aria-label="ซื้อช่องกระเป๋า ราคา '+SLOT_PRICE[P.bag.length+1]+' ปลา">'+ICON.fish+SLOT_PRICE[P.bag.length+1]+'</button></div>':'')+
     ITEM_IDS.map(id=>
       '<div class="row"><span class="ri">'+ICON[id]+'</span>'+
@@ -1650,10 +1681,10 @@ function buySlot(){
   renderShop('ขยายกระเป๋าเป็น '+P.bag.length+' ช่องแล้ว');
 }
 function buy(id){
-  const it=ITEMS[id],i=P.bag.indexOf(null);
-  if(i<0)return renderShop(FULLMSG);
+  const it=ITEMS[id];
+  if(!canAdd(id))return renderShop(FULLMSG);
   if(P.fish<it.price)return renderShop('ปลาไม่พอ ขาดอีก '+(it.price-P.fish)+' ตัว');
-  P.fish-=it.price;P.bag[i]=id;persist();renderDock();
+  P.fish-=it.price;addItem(id);persist();renderDock();
   tone(700,.1,'sine',.07);tone(940,.12,'sine',.06,.09);
   renderShop('ซื้อ '+it.name+' แล้ว');
 }
@@ -1808,13 +1839,13 @@ function stoast(t){
 }
 let modalActs={},resetArm=false;
 function openModal(html,acts){$('mcard').innerHTML=html;modalActs=acts||{};$('modal').hidden=false;}
-function closeModal(){$('modal').hidden=true;modalActs={};resetArm=false;}
+function closeModal(){$('modal').hidden=true;modalActs={};resetArm=false;modalLock=false;}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button,.node'))clickSound();},true);
 $('mcard').addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const f=modalActs[b.dataset.act];if(f)f(b);
 });
-$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal();});
+$('modal').addEventListener('click',e=>{if(e.target===$('modal')&&!modalLock)closeModal();});
 
 function renderHome(){
   const box=$('homecats');
@@ -2040,7 +2071,7 @@ function guideBody(i){
   if(i===3){
     const names=Object.keys(ITEMS);
     return '<h3>ซื้อไอเทมจากร้านปลาแมว</h3>'+
-    '<p>เก็บปลาจากการผ่านด่านและเก็บดาว แล้วไปซื้อไอเทมที่ปุ่มร้าน (กระเป๋าสีส้มมุมล่างขวา) ไอเทมที่ซื้อจะเข้าไปอยู่ใน <b>ช่องเก็บของ</b> ด้านล่างของหน้าเล่น (ขยายช่องเพิ่มได้ในร้าน) ถ้าปลาไม่พอ ดูโฆษณาเพื่อรับปลาหรือไอเทมสุ่มฟรีได้ (จำกัดต่อวัน)</p>'+
+    '<p>เก็บปลาจากการผ่านด่านและเก็บดาว แล้วไปซื้อไอเทมที่ปุ่มร้าน (กระเป๋าสีส้มมุมล่างขวา) ไอเทมที่ซื้อจะเข้าไปอยู่ใน <b>ช่องเก็บของ</b> ด้านล่างของหน้าเล่น ไอเทมชนิดเดียวกันซ้อนอยู่ช่องเดียวกัน (สูงสุด 9 ชิ้น) และมีตัวเลข ×จำนวน กำกับ ขยายช่องเพิ่มได้ในร้าน (สูงสุด 5 ช่อง) ถ้ากระเป๋าเต็มตอนได้ไอเทมใหม่ เลือกได้ว่าจะซื้อช่องเพิ่มหรือรับปลาแทน ถ้าปลาไม่พอ ดูโฆษณาเพื่อรับปลาหรือไอเทมสุ่มฟรีได้ (จำกัดต่อวัน)</p>'+
     '<h3>วิธีใช้</h3><p>แตะไอเทมในช่องเก็บของ ถ้าไอเทมนั้นต้องเลือกตำแหน่ง จะมีข้อความบอก ให้แตะบนกระดานตรงที่ต้องการ ไอเทมแบบอัตโนมัติจะทำงานทันที แตะไอเทมซ้ำเพื่อยกเลิกการเล็ง</p>'+
     names.map(k=>'<div class="gitem"><div><b>'+ITEMS[k].name+'</b><small>'+ITEMS[k].desc+(ITEMS[k].aim?'':' (ใช้ทันที)')+'</small></div><em>'+ITEMS[k].price+' ปลา</em></div>').join('');
   }
@@ -2090,7 +2121,7 @@ $('byeBack').addEventListener('click',()=>{clearTimeout(S_BYE);show('home');});
 $('fin').addEventListener('click',finishLevel);
 $('restart').addEventListener('click',()=>{if(!busy||ended)startLevel(level,true);});
 
-if(window.__MEOW_TEST)window.__MEOW={get grid(){return grid;},get score(){return score;},get moves(){return moves;},get busy(){return busy;},get ended(){return ended;},findMove,trySwap,lose,setMoves:v=>{moves=v;updateHud();},startLevel,finishLevel,showAd,adReward,adMoves,adLeft,buySlot,goalText,gdirOf,kindOf,findGroups,setSpecial,N,P,useItem,giveReward,buy,onSlot,openShop,borderKeys,ballPath,ITEMS,get level(){return level;},show,renderMap,openLevel,openSettings,openGuide,openDress,openExit,playLevel,leaveGame,LEVELS,params};
+if(window.__MEOW_TEST)window.__MEOW={get grid(){return grid;},get score(){return score;},get moves(){return moves;},get busy(){return busy;},get ended(){return ended;},findMove,trySwap,lose,setMoves:v=>{moves=v;updateHud();},startLevel,finishLevel,showAd,adReward,adMoves,adLeft,buySlot,goalText,gdirOf,kindOf,findGroups,setSpecial,N,P,useItem,giveReward,buy,onSlot,openShop,borderKeys,ballPath,ITEMS,get level(){return level;},show,renderMap,openLevel,openSettings,openGuide,openDress,addItem,offerFull,renderDock,canAdd,openExit,playLevel,leaveGame,LEVELS,params};
 
 show('home');
 })();
