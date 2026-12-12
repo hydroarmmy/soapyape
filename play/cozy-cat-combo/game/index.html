@@ -164,6 +164,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .slot img{width:min(var(--isp,44px),100%);height:auto;max-width:none;image-rendering:pixelated;display:block}
 .slot:active{transform:translateY(2px)}
 .slot{position:relative}.slot .cnt{position:absolute;right:2px;bottom:1px;font-size:12px;font-weight:700;line-height:1;background:rgba(18,48,94,.85);color:#fff;border-radius:8px;padding:2px 5px}
+.dock.many{gap:5px}.dock.many .pill{padding:0 8px;font-size:17px;gap:4px;height:46px}.dock.many .pill svg{width:22px;height:22px}.dock.many .shopbtn{width:46px;height:46px}.dock.many .slots{gap:4px}.dock.many .slot{padding:2px;border-radius:12px;max-width:46px}.dock.many .slot .cnt{font-size:10px;padding:1px 4px;right:1px}
 .slot.empty{background:rgba(255,255,255,.45);box-shadow:none;border:2px dashed #7fb0e8}
 .slot.on{transform:translateY(-4px);box-shadow:0 0 0 3px var(--accent),0 0 14px rgba(255,154,60,.9)}
 .shopbtn{width:52px;height:52px;border-radius:16px;background:var(--accent);color:var(--accent-ink);box-shadow:0 3px 0 var(--accent-edge)}
@@ -277,6 +278,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 @media (max-height:780px){.tagline{display:none}.u-logo{width:min(244px,24vh)}.homeavw .avw{width:min(84px,9vh);height:min(84px,9vh)}.mbtn.dress{padding:5px 14px;font-size:14px}}
 @media (max-width:380px){h1{font-size:22px}.stat b{font-size:20px}.title{font-size:42px}}
 @media (max-width:340px){.slot,.shopbtn{width:46px;height:46px}.slots{gap:6px}.pill{font-size:17px;padding:0 8px}}
+@media (max-width:340px){.dock.many .slot{width:auto;height:auto}.dock.many .pill svg{display:none}.dock.many .pill{padding:0 7px;font-size:15px}.dock.many .shopbtn{width:40px;height:40px}.dock.many .slots{gap:3px}}
 @media (prefers-reduced-motion:reduce){
   .rainbow,.rainbow svg,.tile[data-sp]::before{animation:none}
   .float{animation-duration:.01ms}
@@ -445,7 +447,7 @@ const ITEMS={
   nip:{name:'แคทนิป',desc:'แมวทั้งกระดานหายหมดทุกตัว',price:200,aim:false,w:1}
 };
 const ITEM_IDS=Object.keys(ITEMS);
-const BAG_SIZE=3,BAG_MAX=5,SLOT_PRICE={4:300,5:600},STACK_MAX=9;
+const BAG_SIZE=3,BAG_MAX=6,SLOT_PRICE={4:300,5:600,6:1000},STACK_MAX=9;
 // bag slots are null or {id,n}: identical items share a slot (up to STACK_MAX)
 const canAdd=id=>P.bag.some(sl=>!sl||(sl.id===id&&sl.n<STACK_MAX));
 function addItem(id){
@@ -1510,6 +1512,7 @@ function rewardHtml(rw){
 function renderDock(){
   $('fish').textContent=fmt(P.fish);$('mfish').textContent=fmt(P.fish);
   const box=$('slots');box.innerHTML='';
+  box.parentElement.classList.toggle('many',P.bag.length>4);
   P.bag.forEach((sl,i)=>{
     const id=sl&&sl.id;
     const b=document.createElement('button');b.type='button';
@@ -2071,7 +2074,7 @@ function guideBody(i){
   if(i===3){
     const names=Object.keys(ITEMS);
     return '<h3>ซื้อไอเทมจากร้านปลาแมว</h3>'+
-    '<p>เก็บปลาจากการผ่านด่านและเก็บดาว แล้วไปซื้อไอเทมที่ปุ่มร้าน (กระเป๋าสีส้มมุมล่างขวา) ไอเทมที่ซื้อจะเข้าไปอยู่ใน <b>ช่องเก็บของ</b> ด้านล่างของหน้าเล่น ไอเทมชนิดเดียวกันซ้อนอยู่ช่องเดียวกัน (สูงสุด 9 ชิ้น) และมีตัวเลข ×จำนวน กำกับ ขยายช่องเพิ่มได้ในร้าน (สูงสุด 5 ช่อง) ถ้ากระเป๋าเต็มตอนได้ไอเทมใหม่ เลือกได้ว่าจะซื้อช่องเพิ่มหรือรับปลาแทน ถ้าปลาไม่พอ ดูโฆษณาเพื่อรับปลาหรือไอเทมสุ่มฟรีได้ (จำกัดต่อวัน)</p>'+
+    '<p>เก็บปลาจากการผ่านด่านและเก็บดาว แล้วไปซื้อไอเทมที่ปุ่มร้าน (กระเป๋าสีส้มมุมล่างขวา) ไอเทมที่ซื้อจะเข้าไปอยู่ใน <b>ช่องเก็บของ</b> ด้านล่างของหน้าเล่น ไอเทมชนิดเดียวกันซ้อนอยู่ช่องเดียวกัน (สูงสุด 9 ชิ้น) และมีตัวเลข ×จำนวน กำกับ ขยายช่องเพิ่มได้ในร้าน (สูงสุด 6 ช่อง ครบทั้ง 6 ชนิดของไอเทม) ถ้ากระเป๋าเต็มตอนได้ไอเทมใหม่ เลือกได้ว่าจะซื้อช่องเพิ่มหรือรับปลาแทน ถ้าปลาไม่พอ ดูโฆษณาเพื่อรับปลาหรือไอเทมสุ่มฟรีได้ (จำกัดต่อวัน)</p>'+
     '<h3>วิธีใช้</h3><p>แตะไอเทมในช่องเก็บของ ถ้าไอเทมนั้นต้องเลือกตำแหน่ง จะมีข้อความบอก ให้แตะบนกระดานตรงที่ต้องการ ไอเทมแบบอัตโนมัติจะทำงานทันที แตะไอเทมซ้ำเพื่อยกเลิกการเล็ง</p>'+
     names.map(k=>'<div class="gitem"><div><b>'+ITEMS[k].name+'</b><small>'+ITEMS[k].desc+(ITEMS[k].aim?'':' (ใช้ทันที)')+'</small></div><em>'+ITEMS[k].price+' ปลา</em></div>').join('');
   }
