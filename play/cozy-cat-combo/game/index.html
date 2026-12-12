@@ -203,6 +203,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .home{justify-content:space-between;padding-block:6px}
 .hero{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:2vh;gap:10px;text-align:center}
 .homeav{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:auto;margin-bottom:6px}.homeavw .avw{width:min(84px,10vh);height:min(84px,10vh);filter:drop-shadow(0 4px 0 rgba(18,48,94,.25));animation:hop 1.4s ease-in-out infinite}.mbtn.dress{font-size:16px;padding:7px 18px;border-radius:14px}
+.btn:disabled{opacity:.5;cursor:not-allowed;filter:grayscale(.5)}.btn .nofish{font-size:13px;font-weight:700;color:#fff3c4}
 .dpv{display:grid;place-items:center;height:96px}.dpv .avw{width:84px;height:84px;filter:drop-shadow(0 4px 0 rgba(18,48,94,.25));animation:hop 1.4s ease-in-out infinite}
 .hrow{display:flex;gap:10px;align-items:center;background:#fff;border:2px solid var(--paper-edge);border-radius:14px;padding:6px 10px;text-align:left}.hrow .avw{width:44px;height:44px;flex:none}.hrow b{display:block;flex:1}.hrow small{display:block;font-size:12px;opacity:.75}.hrow .hb{font-family:inherit;font-weight:700;font-size:15px;border:0;border-radius:12px;padding:8px 12px;background:var(--accent);color:var(--accent-ink);box-shadow:0 3px 0 var(--accent-edge);cursor:pointer;white-space:nowrap}.hrow .hb.on{background:#cfe6c8;color:#2d5a2a;box-shadow:none}.hrow .hb.off{background:#e3e3e3;color:#888;box-shadow:none}
 .hrow.worn{border-color:var(--accent);background:#fff8e3}
@@ -1644,8 +1645,10 @@ function offerFull(id,done){
   modalLock=true;
   openModal('<h2>กระเป๋าเต็ม</h2>'+
     '<div class="reward"><span class="ri">'+ICON[id]+'</span><span>ได้ไอเทมสุ่ม <b>'+it.name+'</b><br><small>เลือกวิธีรับอย่างใดอย่างหนึ่ง</small></span></div>'+
-    (sp?'<button type="button" class="btn'+(can?'':' ghost')+'" data-act="slot"'+(can?'':' disabled')+'>ซื้อช่องเพิ่ม '+sp+' ปลา แล้วเก็บไอเทม</button>'+(can?'':'<p class="minfo2">ปลาไม่พอสำหรับซื้อช่อง (มี '+fmt(P.fish)+' ตัว)</p>'):'<p class="minfo2">ขยายกระเป๋าเต็ม '+BAG_MAX+' ช่องแล้ว</p>')+
-    '<button type="button" class="btn ghost" data-act="fish">รับปลาแทน +'+it.price+' ตัว</button>',
+    '<div class="wallet" style="justify-content:center"><span class="ri" style="width:26px;height:26px">'+ICON.fish+'</span><b>'+fmt(P.fish)+'</b><span style="font-size:15px;font-weight:600">ปลาที่มี</span></div>'+
+    (sp?'<button type="button" class="btn" data-act="slot"'+(can?'':' disabled')+'>ซื้อช่องเพิ่ม '+fmt(sp)+' ปลา แล้วเก็บไอเทม'+(can?'':'<br><small class="nofish">ปลาไม่พอ ขาดอีก '+fmt(sp-P.fish)+' ตัว</small>')+'</button>':'<p class="minfo2">ขยายกระเป๋าเต็ม '+BAG_MAX+' ช่องแล้ว</p>')+
+    '<button type="button" class="btn ghost" data-act="fish">รับปลาแทน +'+fmt(it.price)+' ตัว</button>'+
+    (sp&&!can?'<p class="minfo2"><b style="color:#c0392b">ปลาไม่พอสำหรับซื้อช่องเพิ่ม</b> (ต้องมี '+fmt(sp)+' ตัว) เลือกรับปลาแทนได้</p>':''),
     {slot:()=>{if(!can)return;P.fish-=sp;P.bag.push(null);P.slots=P.bag.length;addItem(id);persist();freeSound();fin('ซื้อช่องเพิ่มและเก็บ '+it.name+' แล้ว');},
      fish:()=>{P.fish+=it.price;persist();fin('รับปลาแทน +'+it.price+' ตัว');}});
 }
