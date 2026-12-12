@@ -85,6 +85,8 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .goals{display:flex;align-items:center;gap:10px;min-height:34px;flex-wrap:wrap}
 .gc{display:flex;align-items:center;gap:3px;font-weight:700;font-size:19px;font-variant-numeric:tabular-nums}
 .gc img{width:30px;height:30px;image-rendering:pixelated}
+.gc.hit img{animation:gcShake .5s ease-in-out}
+@keyframes gcShake{0%,100%{transform:rotate(0) scale(1)}15%{transform:rotate(-14deg) scale(1.18)}35%{transform:rotate(12deg) scale(1.18)}55%{transform:rotate(-9deg) scale(1.1)}75%{transform:rotate(6deg) scale(1.05)}}
 .gc.done{opacity:.55}
 .gc.done::after{content:"✓";color:#2e9e4f;font-size:18px}
 .gc .cg{width:26px;height:26px;position:relative;flex:none}
@@ -1097,7 +1099,7 @@ async function resolve(forced,prefer,label){
     for(const k of set){
       const r=R(k),c=C(k);
       for(const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]])if(inb(r+dr,c+dc)){const o=grid[r+dr][c+dc];if(o&&o.cage)freed.add(K(r+dr,c+dc));}
-      const o=at(k);if(o&&o.t>=0&&need[o.t]>0)need[o.t]--;
+      const o=at(k);if(o&&o.t>=0&&need[o.t]>0){need[o.t]--;hitT.add(o.t);}
     }
     if(chain===0&&comboFx.length){comboFx.forEach(playEvt);}
     comboFx=[];
@@ -1357,6 +1359,7 @@ board.addEventListener('pointercancel',endDrag);
 
 /* ---------- HUD, toast, overlay ---------- */
 const starsFor=sc=>{if(kind!=='score'){const f=moves/totalMoves;return f>=.4?3:f>=.2?2:1;}const r=sc/target;return r>=2?3:r>=1.4?2:1;};
+const hitT=new Set();   // goal cats just collected: their HUD icon shakes
 function updateHud(){
   $('lvl').textContent=level+(GARR[gdir]?' '+GARR[gdir]:'');
   $('score').textContent=fmt(score);
@@ -1369,9 +1372,10 @@ function updateHud(){
   $('slbl').textContent=sc?'คะแนน':'ภารกิจ';
   if(!sc){
     $('goals').innerHTML=kind==='collect'
-      ?Object.keys(need).map(t=>'<span class="gc'+(need[t]<=0?' done':'')+'"><img alt="'+CNAME[t]+'" src="'+IMGS[t]+'">'+(need[t]>0?need[t]:'')+'</span>').join('')
+      ?Object.keys(need).map(t=>'<span class="gc'+(need[t]<=0?' done':'')+(hitT.has(+t)?' hit':'')+'"><img alt="'+CNAME[t]+'" src="'+IMGS[t]+'">'+(need[t]>0?need[t]:'')+'</span>').join('')
       :'<span class="gc'+(rescueLeft<=0?' done':'')+'"><span class="cgi" style="background-image:url('+OBS.cage1+')"></span>'+(rescueLeft>0?'เหลือ '+rescueLeft:'')+'</span>';
   }
+  hitT.clear();
   $('fill').style.width=Math.min(100,score/target*100)+'%';
 }
 function toast(text,ms){
