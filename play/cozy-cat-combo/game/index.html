@@ -2058,7 +2058,7 @@ function openDress(msg){
   const av=LB.avatar();
   const sect=(title,slot,order,none)=>'<p class="minfo2" style="margin-top:6px">'+title+'</p>'+[0,...order].map(h=>{
     const has=h===0||owned(h),worn=P[slot]===h;
-    const btn=worn?'<button type="button" class="hb on" disabled>กำลังใส่</button>'
+    const btn=worn?'<button type="button" class="hb on" disabled>กำลังใช้งาน</button>'
       :has?'<button type="button" class="hb" data-act="'+(h?'wear'+h:'wear0'+slot)+'">'+(h?'ใส่':'ถอด')+'</button>'
       :'<button type="button" class="hb'+(P.fish<HATS[h].price?' off':'')+'" data-act="buy'+h+'">'+ICON.fish.replace('<svg','<svg style="width:16px;height:16px;vertical-align:-3px"')+' '+fmt(HATS[h].price)+'</button>';
     const pv=h?avHTML(av,h):avHTML(av,0);
