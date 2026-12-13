@@ -288,7 +288,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .mbtn.daily{background:#ff8fb1;color:#fff;box-shadow:0 4px 0 #d9638a;font-size:18px;padding:11px 14px}.mbtn.daily.done{background:#e9e1d3;color:#8a7f6c;box-shadow:0 4px 0 #cfc4b0}
 .rpop{position:fixed;left:50%;top:42%;z-index:200;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;transform:translate(-50%,-50%) scale(0);animation:rpop 1.5s cubic-bezier(.2,.9,.3,1.2) forwards;filter:drop-shadow(0 8px 0 rgba(18,48,94,.25))}
 .rpop svg,.rpop .ico{width:140px;height:140px;display:block;background-size:contain;background-repeat:no-repeat;background-position:center;image-rendering:pixelated}.rpop img{height:120px;width:auto;image-rendering:pixelated}
-.rpop b{font-size:36px;color:#fff;text-shadow:0 3px 0 #d9638a,0 0 8px rgba(0,0,0,.25);-webkit-text-stroke:1px #b34a70}
+.rpop b{font-size:30px;white-space:nowrap;color:#fff;text-shadow:0 3px 0 #d9638a,0 0 8px rgba(0,0,0,.25);-webkit-text-stroke:1px #b34a70}
 @keyframes rpop{0%{transform:translate(-50%,-30%) scale(0);opacity:0}30%{transform:translate(-50%,-50%) scale(1.25);opacity:1}45%{transform:translate(-50%,-50%) scale(.95)}60%{transform:translate(-50%,-52%) scale(1.05);opacity:1}100%{transform:translate(-50%,-90%) scale(1.15);opacity:0}}
 .dgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:6px 0 10px}
 .dc{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:50px;padding:14px 0 3px;border-radius:10px;background:#fff;border:2px solid var(--paper-edge);font-size:11px;font-weight:700;color:var(--ink)}
@@ -1723,8 +1723,8 @@ function adReward(kind){
   if(adLeft(kind)<=0)return renderShop(waitMsg(kind));
   askAd(kind,()=>{
     let msg;
-    if(kind==='fish'){P.fish+=100;msg='ได้ปลา +100 ตัว';}
-    else{const id=randomItem();if(addItem(id))msg='ได้ '+ITEMS[id].name;else{offerFull(id);msg='ได้ '+ITEMS[id].name+' (กระเป๋าเต็ม เลือกวิธีรับ)';}}
+    if(kind==='fish'){P.fish+=100;msg='ได้ปลา +100 ตัว';rewardPop(ICON.fish,'+100');}
+    else{const id=randomItem();rewardPop(ICON[id],ITEMS[id].name);if(addItem(id))msg='ได้ '+ITEMS[id].name;else{offerFull(id);msg='ได้ '+ITEMS[id].name+' (กระเป๋าเต็ม เลือกวิธีรับ)';}}
     persist();renderDock();
     tone(700,.1,'sine',.07);tone(940,.12,'sine',.06,.09);
     if(!$('shop').hidden)renderShop(msg);else stoast(msg);
