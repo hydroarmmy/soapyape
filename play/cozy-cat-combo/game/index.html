@@ -68,6 +68,10 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 @keyframes sayPop{0%{opacity:0;margin-top:6px;scale:.6}12%{opacity:1;margin-top:0;scale:1.08}20%{scale:1}80%{opacity:1}100%{opacity:0}}
 .scene .walker{position:absolute;left:0;height:auto;image-rendering:pixelated;pointer-events:none;filter:drop-shadow(0 2px 0 rgba(10,40,90,.25));will-change:transform}
 @media (max-height:640px){.scene{display:none}}
+/* phones: give the board more room (hide the title, shorter scene, tighter gaps) */
+html.fs .scene{display:none}
+@media (max-width:480px){body{padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}.frame{padding:5px;border-radius:18px}.brand h1{display:none}.app{gap:8px}.hud{gap:6px}.stat{padding:2px 10px 3px;border-radius:12px}.stat .lbl{font-size:10px;line-height:1.05}.stat b{font-size:17px;line-height:1}.goal{font-size:10px}.stat .bar{height:6px;margin-top:1px}.stat.score .scoreline{line-height:1}.goals img{height:18px}}
+.tools{display:flex;gap:6px;flex-wrap:nowrap}
 .adov{position:fixed;inset:0;z-index:90;background:rgba(10,30,70,.85);display:grid;place-items:center;padding:16px}
 .adbox{width:min(100%,340px);background:var(--paper);border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:10px;text-align:center;box-shadow:0 6px 0 var(--paper-edge)}
 .adbox h2{margin:0;font-size:20px}
@@ -345,6 +349,12 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
   <header class="top">
     <div class="brand"><img id="logo" alt=""><h1>Meow Match</h1></div>
     <div class="tools">
+      <button class="icon-btn" id="gExit" type="button" aria-label="กลับเว็บ SoapyApe" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <button class="icon-btn" id="gFull" type="button" aria-label="เต็มจอ" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
       <button class="icon-btn" id="toHome" type="button" aria-label="กลับเมนูหลัก">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11.5L12 4l8.5 7.5"/><path d="M6 10v9.5h4.5v-5h3v5H18V10"/></svg>
       </button>
@@ -1788,7 +1798,8 @@ renderDock();
 /*SCREENS*/
 /* ---------- layout ---------- */
 function layout(){
-  const w=stage.clientWidth-16-2,h=stage.clientHeight-16-10;
+  const pad=parseFloat(getComputedStyle(board.parentElement).paddingLeft)||8;
+  const w=stage.clientWidth-2*pad-2,h=stage.clientHeight-2*pad-10;
   cell=Math.max(24,Math.floor(Math.min(w,h)/N));
   board.style.setProperty('--cell',cell+'px');
   // pixel-art cats are 32px sprites: on sharp screens use a whole-number scale in device pixels so every art pixel stays square
@@ -2251,6 +2262,23 @@ $('toHome').addEventListener('click',()=>show('home'));
 $('mapShop').addEventListener('click',openShop);
 $('toMap').addEventListener('click',()=>leaveGame('map'));
 $('gSet').addEventListener('click',openSettings);
+// web only: back-to-site and full-screen buttons live in the game header (the wrapper's own top bar is hidden on phones)
+(()=>{
+  if(!LB.on)return;
+  const ex=$('gExit');ex.hidden=false;
+  ex.addEventListener('click',()=>{try{window.top.location.href='/';}catch(e){location.href='https://www.soapyape.com/';}});
+  let T;try{T=window.top.document;T.documentElement;}catch(e){T=document;}
+  const root=T.documentElement,can=!!(T.fullscreenEnabled||T.webkitFullscreenEnabled)&&matchMedia('(pointer:coarse)').matches;
+  if(!can)return;
+  const fb=$('gFull');fb.hidden=false;
+  // full screen: hide the little scene so the HUD sits right under the header and the board gets the room
+  const sync=()=>{document.documentElement.classList.toggle('fs',!!(T.fullscreenElement||T.webkitFullscreenElement));try{layout();}catch(e){}};
+  T.addEventListener('fullscreenchange',sync);T.addEventListener('webkitfullscreenchange',sync);
+  fb.addEventListener('click',()=>{
+    const on=T.fullscreenElement||T.webkitFullscreenElement;
+    try{if(on)(T.exitFullscreen||T.webkitExitFullscreen).call(T);else(root.requestFullscreen||root.webkitRequestFullscreen).call(root);}catch(e){}
+  });
+})();
 $('byeBack').addEventListener('click',()=>{clearTimeout(S_BYE);show('home');});
 
 $('fin').addEventListener('click',finishLevel);
