@@ -1524,7 +1524,7 @@ function lose(){
   showCard({img:3,title:'ตาเดินหมดแล้ว',stars:null,
     text:kind!=='score'?'ยังทำภารกิจไม่สำเร็จ ลองอีกครั้งนะ':'ได้ '+fmt(score)+' จากเป้าหมาย '+fmt(target)+' คะแนน ลองอีกครั้งนะ',
     buttons:[{t:'เริ่มเกมใหม่',fn:()=>startLevel(level,true)},
-      ...(adLeft('moves')>0?[{t:'ดูโฆษณา เพิ่มตาเดิน +10 ('+adLeft('moves')+'/'+AD_LIMIT.moves+')',fn:adMoves,c:'ad'}]:[]),
+      ...(adLeft('moves')>0?[{t:'ดูโฆษณา เพิ่มตาเดิน +10',fn:adMoves,c:'ad'}]:[]),
       {t:'แผนที่',fn:()=>leaveGame('map')}]});
 }
 
@@ -1674,18 +1674,25 @@ function offerFull(id,done){
      fish:()=>{P.fish+=it.price;persist();fin('รับปลาแทน +'+it.price+' ตัว');}});
 }
 function randomItem(){const pool=ITEM_IDS.flatMap(x=>Array(ITEMS[x].w).fill(x));return pool[rnd(pool.length)];}
-const AD_LIMIT={fish:3,item:3,moves:3};
-const todayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
-function adLeft(k){if(P.ads.d!==todayKey())P.ads={d:todayKey()};return Math.max(0,AD_LIMIT[k]-(P.ads[k]|0));}
-function adUse(k){adLeft(k);P.ads[k]=(P.ads[k]|0)+1;persist();}
+const AD_WAIT=5*3600*1000;   // each ad type can be watched once every 5 hours (device clock)
+// P.ads[k] = time of the last watch (ms). Old saves stored small counters there, which count as "ready".
+function adWait(k){
+  let t=+P.ads[k]||0;const now=Date.now();
+  if(t>now){t=P.ads[k]=now;persist();}   // clock moved backwards: restart the wait instead of unlocking
+  return t>1e12?Math.max(0,t+AD_WAIT-now):0;
+}
+const adLeft=k=>adWait(k)>0?0:1;
+function adUse(k){P.ads[k]=Date.now();persist();}
+function fmtWait(ms){const s=Math.ceil(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=s%60;return h+':'+String(m).padStart(2,'0')+':'+String(c).padStart(2,'0');}
+const waitMsg=k=>'ต้องรออีก '+fmtWait(adWait(k))+' ถึงจะดูโฆษณานี้ได้อีก';
 // returns false (and says why) when today's limit is used up
 function askAd(kind,onDone){
-  if(adLeft(kind)<=0){stoast('วันนี้ดูโฆษณาประเภทนี้ครบแล้ว พรุ่งนี้มาใหม่นะ');return false;}
+  if(adLeft(kind)<=0){stoast(waitMsg(kind));return false;}
   showAd(()=>{adUse(kind);onDone();});return true;
 }
 const FULLMSG='กระเป๋าเต็ม ใช้ไอเทมก่อน หรือซื้อช่องเพิ่ม';
 function adReward(kind){
-  if(adLeft(kind)<=0)return renderShop('วันนี้ดูโฆษณาประเภทนี้ครบแล้ว พรุ่งนี้มาใหม่นะ');
+  if(adLeft(kind)<=0)return renderShop(waitMsg(kind));
   askAd(kind,()=>{
     let msg;
     if(kind==='fish'){P.fish+=100;msg='ได้ปลา +100 ตัว';}
@@ -1706,9 +1713,16 @@ function adMoves(){
 const SLOTICON='<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="#2f78cf" stroke-width="2.4" stroke-dasharray="3 2.5"/><path d="M12 7.5v9M7.5 12h9" stroke="#2f78cf" stroke-width="2.6" stroke-linecap="round"/></svg>';
 function adRow(kind,title,label,blockText){
   const left=adLeft(kind),off=left<=0||blockText;
-  return '<div class="row ad"><span class="ri">'+PLAY+'</span><div class="tx"><b>'+title+'</b><small>วันนี้เหลือ '+left+'/'+AD_LIMIT[kind]+' ครั้ง · ดูจบ 5 วินาที</small></div>'+
-    '<button type="button" class="buy ad" data-ad="'+kind+'"'+(off?' disabled':'')+' aria-label="'+title+'">'+(blockText||(left<=0?'ครบแล้ว':label))+'</button></div>';
+  return '<div class="row ad"><span class="ri">'+PLAY+'</span><div class="tx"><b>'+title+'</b><small data-cd="'+kind+'">'+(left>0?'ดูได้เลย · ดูจบ 5 วินาที':'ดูอีกครั้งได้ใน '+fmtWait(adWait(kind)))+'</small></div>'+
+    '<button type="button" class="buy ad" data-ad="'+kind+'"'+(off?' disabled':'')+' aria-label="'+title+'">'+(blockText||(left<=0?'<span data-cdb="'+kind+'">'+fmtWait(adWait(kind))+'</span>':label))+'</button></div>';
 }
+setInterval(()=>{
+  const sh=document.getElementById('shop');if(!sh||sh.hidden)return;
+  let again=false;
+  sh.querySelectorAll('[data-cd]').forEach(el=>{const k=el.getAttribute('data-cd');if(adWait(k)>0)el.textContent='ดูอีกครั้งได้ใน '+fmtWait(adWait(k));else again=true;});
+  sh.querySelectorAll('[data-cdb]').forEach(el=>{const k=el.getAttribute('data-cdb');if(adWait(k)>0)el.textContent=fmtWait(adWait(k));});
+  if(again)renderShop();
+},1000);
 function renderShop(msg){
   const free=P.bag.filter(x=>!x).length;
   $('shopcard').innerHTML=
