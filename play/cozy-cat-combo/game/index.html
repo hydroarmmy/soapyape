@@ -69,7 +69,6 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .scene .walker{position:absolute;left:0;height:auto;image-rendering:pixelated;pointer-events:none;filter:drop-shadow(0 2px 0 rgba(10,40,90,.25));will-change:transform}
 @media (max-height:640px){.scene{display:none}}
 /* phones: give the board more room (hide the title, shorter scene, tighter gaps) */
-html.fs .scene{display:none}
 @media (max-width:480px){body{padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}.frame{padding:5px;border-radius:18px}.brand h1{display:none}.app{gap:8px}.hud{gap:6px}.stat{padding:2px 10px 3px;border-radius:12px}.stat .lbl{font-size:10px;line-height:1.05}.stat b{font-size:17px;line-height:1}.goal{font-size:10px}.stat .bar{height:6px;margin-top:1px}.stat.score .scoreline{line-height:1}.goals img{height:18px}}
 .tools{display:flex;gap:6px;flex-wrap:nowrap}
 .adov{position:fixed;inset:0;z-index:90;background:rgba(10,30,70,.85);display:grid;place-items:center;padding:16px}
@@ -2271,8 +2270,8 @@ $('gSet').addEventListener('click',openSettings);
   const root=T.documentElement,can=!!(T.fullscreenEnabled||T.webkitFullscreenEnabled)&&matchMedia('(pointer:coarse)').matches;
   if(!can)return;
   const fb=$('gFull');fb.hidden=false;
-  // full screen: hide the little scene so the HUD sits right under the header and the board gets the room
-  const sync=()=>{document.documentElement.classList.toggle('fs',!!(T.fullscreenElement||T.webkitFullscreenElement));try{layout();}catch(e){}};
+  // full screen: layout re-fits the board when the browser bars go away
+  const sync=()=>{try{layout();}catch(e){}};
   T.addEventListener('fullscreenchange',sync);T.addEventListener('webkitfullscreenchange',sync);
   fb.addEventListener('click',()=>{
     const on=T.fullscreenElement||T.webkitFullscreenElement;
