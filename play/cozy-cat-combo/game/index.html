@@ -117,9 +117,34 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
   background-image:conic-gradient(var(--cell-b) 25%,var(--cell-a) 0 50%,var(--cell-b) 0 75%,var(--cell-a) 0);
   background-size:calc(var(--cell)*2) calc(var(--cell)*2);
 }
+.board.warp{--oy:calc(var(--cell)*.3);height:calc(var(--cell)*9.9);background:#141d48}
+.wfield{position:absolute;left:0;width:100%;top:var(--oy);height:calc(var(--cell)*8);background-color:var(--cell-a);background-image:conic-gradient(var(--cell-b) 25%,var(--cell-a) 0 50%,var(--cell-b) 0 75%,var(--cell-a) 0);background-size:calc(var(--cell)*2) calc(var(--cell)*2)}
+.wtop{position:absolute;left:0;top:0;width:100%;height:var(--oy);display:flex;background:linear-gradient(#0a1033,#1c2a6a)}
+.wmid{position:absolute;left:0;width:100%;top:calc(var(--oy) + var(--cell)*8);height:calc(var(--cell)*.5);display:flex;background:linear-gradient(#1c2a6a,#0e1745);border-top:2px solid #5d7bff;box-shadow:0 -4px 10px rgba(93,123,255,.35)}
+.wqrow{position:absolute;left:0;width:100%;top:calc(var(--oy) + var(--cell)*8.5);height:var(--cell);background:rgba(8,14,48,.78)}
+.wtop i,.wmid i{flex:1;display:grid;place-items:center;transition:background .2s}
+.wmid svg{width:calc(var(--cell)*.4);height:calc(var(--cell)*.4);animation:spin 3s linear infinite;filter:drop-shadow(0 0 4px #8fe3ff)}
+.wtop i.open::after{content:"";width:calc(var(--cell)*.2);height:calc(var(--cell)*.2);border-radius:50%;background:#d6f7ff;box-shadow:0 0 6px 2px #5ad0ff,0 0 14px 5px rgba(90,208,255,.55);animation:wdot 1.2s ease-in-out infinite}
+.wmid i.closed::after{content:"";width:34%;height:3px;border-radius:2px;background:#2d3a78}
+@keyframes wdot{50%{transform:scale(.6);opacity:.7}}
+.tile.astro::before{content:"";position:absolute;inset:2%;border-radius:50%;border:3px solid #ffd54a;background:radial-gradient(circle,rgba(255,236,150,.8),rgba(255,213,74,.15) 70%);box-shadow:0 0 10px 3px rgba(255,200,40,.9);animation:ring 1.3s ease-in-out infinite}
+.tile.astro::after{content:"";position:absolute;right:0;top:0;width:34%;height:34%;background:#ffd54a;clip-path:polygon(50% 0,62% 36%,100% 38%,70% 60%,80% 100%,50% 76%,20% 100%,30% 60%,0 38%,38% 36%);filter:drop-shadow(0 1px 0 #7a5200);animation:ahb 1s ease-in-out infinite}
+.ahome{position:absolute;bottom:-4%;left:50%;translate:-50% 0;font-size:calc(var(--cell)*.3);line-height:1;color:#ffe36b;text-shadow:0 1px 0 #3a2a00,0 0 6px #ffb000;animation:ahb 1s ease-in-out infinite}
+@keyframes ahb{50%{margin-bottom:-3px}}
+.astroi{width:24px;height:24px;image-rendering:pixelated;vertical-align:middle;margin-right:4px}
+.wtop i.mv::after{background:#ffe3f6;box-shadow:0 0 6px 2px #ff6fd1,0 0 14px 5px rgba(255,111,209,.55)}
+.wmid i.mv svg{stroke:#ff9be3;filter:drop-shadow(0 0 4px #ff6fd1)}
+.wmid i.mv.on{background:radial-gradient(circle,rgba(255,150,225,.95),rgba(255,150,225,0) 70%)}
+.wmid.soon{animation:wsoon .45s ease-in-out infinite alternate}
+@keyframes wsoon{from{box-shadow:0 -4px 10px rgba(93,123,255,.35)}to{box-shadow:0 -6px 18px 4px rgba(255,111,209,.85)}}
+.wtop i.on,.wmid i.on{background:radial-gradient(circle,rgba(143,227,255,.95),rgba(143,227,255,0) 70%)}
+.wmid i.on svg{animation-duration:.5s}
+.tile.qtile{filter:saturate(.7) brightness(.8);opacity:.92}
+.tile.qout{animation:qout .3s ease-in forwards}
+@keyframes qout{to{scale:0;rotate:200deg;opacity:0}}
 .tile{
   position:absolute;left:0;top:0;width:var(--cell);height:var(--cell);
-  transform:translate(calc(var(--x)*var(--cell)),calc(var(--y)*var(--cell)));
+  transform:translate(calc(var(--x)*var(--cell)),calc(var(--y)*var(--cell) + var(--oy,0px)));
   transition:transform .24s cubic-bezier(.3,.75,.4,1);
   display:grid;place-items:center;will-change:transform;
 }
@@ -452,6 +477,7 @@ IMGS.push("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAA
 IMGS.push("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADbklEQVR4XsVXz0tUURQ+ozlOqU01JhYjkaVCLYQQwY0UiBWkJhGRRbSIghYu9Bn4FxRlQUJB4SLCgoiQNPpFkLjIkNaCE2ngEELMQDqGjuHEd8fzuve9e9/M6KIPrvJmzvm+75xz73tvfLQOhMPhlC4tGo36cqXblG2CLPoyMtGny2urrreNZWsmo2MWNoma0FZdb+G7TEY8DUDcKVxTGGqRRaeWYyNeXYQRLxNaA1z1xWudgrv90vk+pzDDy8DQwKDowqOb/SJcZ8S1B7hqJF9uLqfQ7kaajs5btC80lUvlnJ9GpygCe8RpIk/XPiSfqvNTKNxKyWSSKssDNPNtpgaxqDhT21k8Fo+Tr/AQgYu74YRiQJ551cGzItYfKBMmgqsTdOPeXWHCC7J46a4mEbpte634j/3kPML2CGTxM8daFY2FHwmKJeKEkTxcm6sJiEHloeJGbQhMyKNw7QFU0N1x0k6OTU9TLDEmrkEMAS8gRsQmxihEjeQr8YtrjOHFwKCFvSDnixHoqvelCoj+rNriwQPtYvlWFjwXx7GJ1EKS8leCimd5FEoHcNRmaN4Ojkw+FoRAwewrV+G+mg5KTT1VPuc4zotNDhnHARhvxSyuE5ahMyEbhhGYMCFPbj+O17O3w/Q98ppKSwoyimcDFAAuJ3gM2vuALmGjMHEqBvzReav3QjvtqGjeqJ4WV44UuW5IWT2O+0bmbEKrJX0MMXuGvA90sV6wO4DzX1mW74oFIUR54VoWl03oYp1wdkHpQHz2fbq66nNiAVbLE4Wjx+oyFoTv5GMJ08wDpCIql9DCH5wEPHrhzgvL5a0UCBaLkPE795XQhq6r4nrpV4IK54Y9eR58XBSPaDwZtafAbutaF4CVihO2OKN2z36xZMAgYnUcOhgNQJxbJhPK2Ly3TCwdOAccciFOCANoBb+1MHTzWi+cXNx+8HmOgFuvA2b+efSTWDx/J0ydk6G8E2Izjr/pVQIWdx4mfyC98QD/lq2ejUj+/vcwSy4lqOjnqBLfcPy68m7o6gACGBAHQMSAgCxi+pxzmAOQuRnKfQB7wfSrhwm5GzoTTrM6OF9KPV/Ldfjw5Z32c0ZT3VHj91m9lgPcieed3S4yLwFAl3O6/7ZWHDD+MsIoblVUGavJBT2zX3M3AJj2Q67I9Pvwv+Iv3RG9jZXjhmoAAAAASUVORK5CYII=");
 IMGS.push("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADSUlEQVR4Xu1WTUhUURQ+mj8TktJMKOSMNtoQEmrgxqCkCaZNWS0S29S6WgQuWgi1KrCdEELLotkUtuiHNrkw+iF3phEtRE1nWhg5ojLMTJYvvjud65mZe9+obf3g8e6795z7feec++69RDvYgQs6mxsdPNtN0n/5w3n8w4R6tiPCzd/v9zt4EFipKTo433/0glqdJTXcc6lP9W02E7CFD4A5MBf7g3h6wCE8aJfZJg0tviHytmdFRMJZs+igMzY9V4JmviDZD/KTkbAOQM0lUPIxGxiRl6wCJA7Pz+WI4KzkIDqo+0GufALVxvjO/7hIz2ofqzEVjQSnH6o93nZaj63Ql4ZGbdLde9q1Ei+fvNLjEFEaqKZ0YoKmfCfo6uWzFM/8obbOU8pmcuy1PQMVySCtJzfIW1va6EBbgOoCIVcBEPhtMkafv04q4RBRQUEin9nNWoKmG9eMHguxKd3PYmQfAKH5kJmRMApAFJ7bb10jBRZudan3Zmy7e7vIX7mrYM4CAagRT5j+R2DDVuxgGzfMZy0ByN+Nvlfc5eVlVFVVRR7PbvVdWVGp3g3N2VTPT8fUO/Mro97pdIqSySStrf1W38fDx6xZytmIsDFAqY0cxEzOxEzOwjAOoRAM4QACwZymUrnuAxz5yOiIrsKFcz3WkgBPnw/r8Ug4kpMJE7QA/P+oP0OSS1IQ8Hd+CeQYi2ERRQEBD4ei6pA4+GBGvVOfxp3UatpZzzgFD9uxrckGvphDzol2x9GwelzPAtQrdCb7m5nAawVAm7Nhs5Woqw+qT+wfeitGBq703VEDN+/2W1ctA4tKbqmmBSbBvzRvXhBh3YrvDQzR9X579AAmCh1qyUbyfVZvSm6Q5PABjH/ByvKqEhFsCtL+2nry+XxFz4FiZ4QSXR/UxEh/PB4vsf6GEDE7k1XJ4Nrlw9bP2ZHEAFIPcrRzjmO5DhjVNXt0JjrCR3Td3QACNzC5sQSLPxfJt2/j7JSZwIlW7D4AwA7Zg68E5h6ODlJcdBovJHyfk0KQCQbWhgmyZJIcxADI+erGKBAA8H2PhQBer1c71ew1X7WWl1a0TSKR0G0QA/nkBWsgH/LiKcVsBkxqI3bNgAlbuZYXI92BxF+b0MwUrH2eSwAAAABJRU5ErkJggg==");
 const N=8;
+let warp=false,wopen=[],queue=[],qT=[],wfixed=[],wmove=0,winterval=0,wshift=0,wmoved=0,wmoving=new Set(),homeLeft=0,astroLeft=0,astroCd=0;   // warp levels (101+): a row of 'next cats' under the board that is sent through the warp band to the top
 const $=id=>document.getElementById(id);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const rnd=n=>Math.floor(Math.random()*n);
@@ -732,7 +758,7 @@ const itemSound=id=>{
 };
 
 /* ---------- background music: one track per level (cycles through 10 tracks), loops ---------- */
-const MUSIC_N=10,bgmVol=()=>P.set.mvol/100*.5;
+const MUSIC_N=13,bgmVol=()=>P.set.mvol/100*.5;
 const bgm=new Audio();bgm.loop=true;bgm.preload='none';bgm.volume=0;
 let bgmTrack='',bgmBlocked=false,bgmFadeT=0;
 const trackUrl=l=>l<=0?'music/home.mp3':'music/m'+String(((l-1)%MUSIC_N)+1).padStart(2,'0')+'.mp3';
@@ -767,6 +793,11 @@ document.addEventListener('visibilitychange',()=>{
 function setSpecial(o,sp){
   o.s=sp||null;o.used=false;
   const el=o.el;el.innerHTML='';el.dataset.sp=o.s||'';
+  if(o.t===-4){   // astronaut cat to be brought home: never matches, never destroyed
+    o.astro=true;o.s=null;el.classList.add('astro');
+    const im=new Image();im.src=IMGS[9];im.alt='';im.draggable=false;el.appendChild(im);
+    el.insertAdjacentHTML('beforeend','<span class="ahome">▼</span>');return;
+  }
   if(o.s==='color'){o.t=-1;el.innerHTML=RAINBOW;return;}
   const img=new Image();img.src=IMGS[CUR[o.t]];img.alt='';img.draggable=false;el.appendChild(img);
   if(o.s){el.insertAdjacentHTML('beforeend',spSpan(o.s));}
@@ -782,6 +813,70 @@ function mk(r,c,t,sp,startY,startX){
 function setPos(o,r,c){o.el.style.setProperty('--x',c);o.el.style.setProperty('--y',r);}
 const at=k=>grid[R(k)][C(k)];
 
+const SWIRL='<svg viewBox="0 0 24 24" fill="none" stroke="#8fe3ff" stroke-width="2.2" stroke-linecap="round"><path d="M12 12a1.6 1.6 0 0 1 3.2 0a3.2 3.2 0 0 1-6.4 0a4.8 4.8 0 0 1 9.6 0a6.4 6.4 0 0 1-12.8 0a8 8 0 0 1 16 0"/></svg>';
+function qMake(c){const o=mk(0,c,qT[c],null,N+.5);o.el.classList.add('qtile');return o;}
+function nextType(){   // next cat colour; on 'home' levels it is sometimes an astronaut (-4)
+  if(kind==='home'&&astroLeft>0&&--astroCd<=0){astroLeft--;astroCd=5+rnd(5);return -4;}
+  return rnd(types);
+}
+function qTake(c){const t=qT[c];qT[c]=nextType();return t;}
+const OTH=[0,2,3,4,5,7];   // columns the moving warps travel over (1 and 6 are the fixed ones)
+function openCols(shift){
+  const o=Array(N).fill(false);wmoving=new Set();
+  wfixed.forEach(c=>{o[c]=true;});
+  for(let i=0;i<wmove;i++){const c=OTH[(Math.floor(i*OTH.length/wmove)+shift)%OTH.length];o[c]=true;wmoving.add(c);}
+  return o;
+}
+function warpCls(c,on){return on?'open'+(wmoving.has(c)?' mv':''):'closed';}
+function applyWarp(no){
+  const tops=board.querySelectorAll('.wtop i'),mids=board.querySelectorAll('.wmid i');
+  for(let c=0;c<N;c++){
+    const was=wopen[c],now=no[c];
+    if(tops[c])tops[c].className=warpCls(c,now);
+    if(mids[c]){mids[c].className=warpCls(c,now);mids[c].innerHTML=now?SWIRL:'';}
+    if(was&&!now){const old=queue[c];if(old){old.el.classList.add('qout');setTimeout(()=>old.el.remove(),320);}queue[c]=null;qT[c]=undefined;}
+    if(!was&&now){qT[c]=nextType();queue[c]=qMake(c);queue[c].el.classList.add('born');warpFlash(c);}
+  }
+  wopen=no;
+}
+function warpTick(){   // called after every move on levels with moving warps
+  if(!warp||wmove<=0)return;
+  wmoved++;
+  const sh=Math.floor(wmoved/winterval),mid=board.querySelector('.wmid');
+  if(sh!==wshift){wshift=sh;applyWarp(openCols(sh));toast('วาร์ปย้ายตำแหน่งแล้ว!',900);tone(420,.08,'sine',.05);tone(640,.1,'sine',.04,.07);}
+  if(mid)mid.classList.toggle('soon',wmoved%winterval===winterval-1);
+}
+async function deliverAstros(){
+  let n=0;
+  for(let c=0;c<N;c++){
+    const o=grid[N-1][c];
+    if(o&&o.astro){
+      grid[N-1][c]=null;n++;homeLeft=Math.max(0,homeLeft-1);
+      o.el.classList.add('qout');setTimeout(()=>o.el.remove(),330);
+      const x=(c+.5)*cell,y=(N-.5)*cell;starsFx(x,y,10,2);ringFx(x,y,'#8fe3ff',1.6,5);warpFlash(c);
+    }
+  }
+  if(n){updateHud();toast(homeLeft>0?'ส่งนักบินกลับบ้านแล้ว! เหลืออีก '+homeLeft:'ส่งนักบินกลับบ้านครบแล้ว!',1100);freeSound();}
+  return n;
+}
+function warpFlash(c){
+  const a=board.querySelectorAll('.wtop i')[c],b=board.querySelectorAll('.wmid i')[c];
+  [a,b].forEach(e=>{if(e){e.classList.add('on');setTimeout(()=>e.classList.remove('on'),420);}});
+}
+function qAdvance(cols){
+  cols.forEach(c=>{
+    const old=queue[c];if(old){old.el.classList.add('qout');setTimeout(()=>old.el.remove(),320);}
+    queue[c]=qMake(c);queue[c].el.classList.add('born');setTimeout(()=>queue[c]&&queue[c].el.classList.remove('born'),500);
+    warpFlash(c);
+  });
+  tone(520,.07,'sine',.05);tone(780,.09,'sine',.04,.06);
+}
+function buildWarp(){
+  queue=[];qT=[];
+  const cols=f=>Array.from({length:N},(_,c)=>f(c)).join('');
+  board.insertAdjacentHTML('afterbegin','<div class="wfield"></div><div class="wtop">'+cols(c=>'<i class="'+warpCls(c,wopen[c])+'"></i>')+'</div><div class="wmid">'+cols(c=>'<i class="'+warpCls(c,wopen[c])+'">'+(wopen[c]?SWIRL:'')+'</i>')+'</div><div class="wqrow"></div>');
+  for(let c=0;c<N;c++)if(wopen[c]){qT[c]=nextType();queue[c]=qMake(c);}
+}
 function newBoard(){
   let tries=0;
   do{
@@ -805,6 +900,12 @@ function newBoard(){
       ks.slice(0,obstN).forEach(k=>makeObstacle(at(k),OBSK[rnd(level>=71?6:level>=61?5:level>=51?4:3)]));
     }
   }while(!findMove()&&++tries<30);
+  if(kind==='home'){   // the first astronauts start in the top two rows; the rest arrive later
+    const cols=[...Array(N).keys()];for(let i=N-1;i>0;i--){const j=rnd(i+1);[cols[i],cols[j]]=[cols[j],cols[i]];}
+    const first=Math.min(2,homeLeft);astroLeft=homeLeft-first;astroCd=4;
+    for(let i=0;i<first;i++){const o=grid[rnd(2)][cols[i]];if(o&&!o.cage){o.t=-4;setSpecial(o,null);}}
+  }
+  if(warp)buildWarp();else{queue=[];qT=[];}
   void board.offsetHeight;
   for(let r=0;r<N;r++)for(let c=0;c<N;c++)setPos(grid[r][c],r,c);
   setTimeout(()=>grid.flat().forEach(o=>o&&(o.el.style.transitionDelay='')),700);
@@ -1207,14 +1308,15 @@ function popup(text,keys){
   let x=0,y=0;keys.forEach(k=>{x+=C(k)+.5;y+=R(k)+.5;});
   x/=keys.length;y/=keys.length;
   const d=document.createElement('div');d.className='float';d.textContent=text;
-  d.style.left=(x*cell)+'px';d.style.top=(y*cell)+'px';
+  d.style.left=(x*cell)+'px';d.style.top=(y*cell+(warp?cell*.3:0))+'px';
   board.appendChild(d);setTimeout(()=>d.remove(),850);
 }
 const GTXT={down:'ลง',up:'ขึ้น',left:'ไปทางซ้าย',right:'ไปทางขวา'};
 const GARR={down:'',up:'↑',left:'←',right:'→'};
-const gdirOf=l=>l<8||l%4?'down':['up','left','right'][(l/4-2)%3];
+const gdirOf=l=>l<8||l%4||l>=101?'down':['up','left','right'][(l/4-2)%3];
 async function gravity(){
-  const pending=[];
+  const pending=[],cons=new Set();
+  const nt=L=>warp&&gdir==='down'&&wopen[L]?(cons.add(L),qTake(L)):nextType();
   const cellOf=(L,i)=>gdir==='down'?[N-1-i,L]:gdir==='up'?[i,L]:gdir==='left'?[L,i]:[L,N-1-i];
   for(let L=0;L<N;L++){
     const free=[],objs=[];
@@ -1227,13 +1329,14 @@ async function gravity(){
     free.forEach(([r,c],i)=>{
       if(i<objs.length){grid[r][c]=objs[i];setPos(objs[i],r,c);return;}
       const k=i-objs.length;
-      const o=gdir==='down'?mk(r,c,rnd(types),null,-1-k)
+      const o=gdir==='down'?mk(r,c,nt(L),null,-1-k)
         :gdir==='up'?mk(r,c,rnd(types),null,N+k)
         :gdir==='left'?mk(r,c,rnd(types),null,r,N+k)
         :mk(r,c,rnd(types),null,r,-1-k);
       grid[r][c]=o;pending.push([o,r,c]);
     });
   }
+  if(cons.size)qAdvance(cons);
   if(pending.length){void board.offsetHeight;pending.forEach(([o,r,c])=>setPos(o,r,c));}
   await sleep(330);
 }
@@ -1252,6 +1355,7 @@ async function resolve(forced,prefer,label){
     for(const s of spawns){const o=at(s.pos);if(o&&!o.s){s.ok=true;set.delete(s.pos);}}
     fxEvents=[];
     const bonus=expand(set);
+    for(const k of [...set]){const o=at(k);if(o&&o.astro)set.delete(k);}   // astronauts are never destroyed
     for(const s of spawns)if(s.ok)set.delete(s.pos);
     const freed=new Set();
     for(const k of [...set]){const o=at(k);if(o&&o.cage){set.delete(k);freed.add(k);}}
@@ -1296,6 +1400,7 @@ async function resolve(forced,prefer,label){
     await sleep(240);
     els.forEach(e=>e.remove());
     await gravity();
+    if(kind==='home'&&await deliverAstros()){await sleep(120);await gravity();}
     chain++;
   }
 }
@@ -1334,7 +1439,7 @@ function uncage(k){
   toast('ช่วยแมวออกจากกรงแล้ว!',900);
 }
 const rescueDone=()=>kind==='rescue'&&rescueLeft<=0;
-const goalDone=()=>kind==='collect'?Object.values(need).every(n=>n<=0):kind==='rescue'?rescueLeft<=0:false;
+const goalDone=()=>kind==='home'?homeLeft<=0:kind==='collect'?Object.values(need).every(n=>n<=0):kind==='rescue'?rescueLeft<=0:false;
 
 /* ---------- moves ---------- */
 function swapCells(r1,c1,r2,c2){
@@ -1410,6 +1515,7 @@ async function trySwap(r1,c1,r2,c2){
   }
   moves--;updateHud();
   await resolve(forced,[K(r1,c1),K(r2,c2)],combo&&combo.name);
+  warpTick();
   await afterMove();
 }
 // weakest=true: return the move that scores least (used for hints), so the help is as small as possible
@@ -1488,7 +1594,7 @@ function select(p){unselect();selected=p;grid[p.r][p.c].el.classList.add('sel');
 function unselect(){if(selected){const o=grid[selected.r]&&grid[selected.r][selected.c];if(o)o.el.classList.remove('sel');selected=null;}}
 function cellFromEvent(e){
   const b=board.getBoundingClientRect();
-  const c=Math.floor((e.clientX-b.left)/cell),r=Math.floor((e.clientY-b.top)/cell);
+  const oy=warp?cell*.3:0,c=Math.floor((e.clientX-b.left)/cell),r=Math.floor((e.clientY-b.top-oy)/cell);
   return inb(r,c)?{r,c}:null;
 }
 board.addEventListener('pointerdown',e=>{
@@ -1551,6 +1657,9 @@ function updateHud(){
         const im=g.querySelector('[data-t="'+t+'"] img');if(!im)return;
         im.classList.remove('shk');void im.offsetWidth;im.classList.add('shk');
       });
+    }else if(kind==='home'){
+      g.dataset.k='h';
+      g.innerHTML='<span class="gc'+(homeLeft<=0?' done':'')+'"><img class="astroi" src="'+IMGS[9]+'" alt="">'+(homeLeft>0?'เหลือ '+homeLeft:'')+'</span>';
     }else{
       g.dataset.k='r';
       g.innerHTML='<span class="gc'+(rescueLeft<=0?' done':'')+'"><span class="cgi" style="background-image:url('+OBS.cage1+')"></span>'+(rescueLeft>0?'เหลือ '+rescueLeft:'')+'</span>';
@@ -1587,15 +1696,21 @@ let CUR=CAT_SETS[0];
 const catImg=t=>IMGS[CUR[t]],catName=(t,l)=>CNAME[(l?setFor(l):CUR)[t]];
 const CNAME=['ส้ม','ขาว','เทา','ดำ','สยาม','สามสี','ลายวัว','น้ำตาลลาย','วิเชียร์มาศหน้าขาว','อวกาศ','ประดาน้ำ'];
 const K5=1.3;   // extra score target for 5 colours vs the old 6-9 colour levels. An estimate: NOT measured with a bot yet
-const kindOf=l=>l<4?'score':['collect','rescue','score'][(l-4)%3];
+const kindOf=l=>l<4?'score':(l>=111&&l<=120&&(l-111)%3!==2)?'home':['collect','rescue','score'][(l-4)%3];   // 111-120: bring astronaut cats home (except every 3rd level)
+const HOME_N={111:3,112:3,114:4,115:4,117:5,118:5,120:6};
 const PAIRS5=[[0,3],[1,4],[2,0],[3,1],[4,2],[1,3],[0,4],[2,3],[4,1],[0,2]];   // collect-goal colours (positions inside the level's 5-cat set)
+// warp columns (0-based) that are open: 2 at level 101, then 3 (columns 1,5,7), growing to all 8 from level 111
+const WARP_COLS=[[2,5],[0,4,6],[1,4,7],[0,2,5,7],[1,3,4,6],[0,2,4,5,7],[1,2,4,6,7],[0,1,3,4,6,7],[0,2,3,5,6,7],[0,1,2,4,5,6,7]];
+const warpCols=l=>l<101?[]:l>110?[0,1,2,3,4,5,6,7]:WARP_COLS[l-101];
 function params(l){
   const types=5,k=kindOf(l);
   const base=l<=3?22:l<=60?Math.max(16,22-Math.floor((l-3)/6)):l<=100?15:14;
   const rate=l<=48?55+2.2*l:160.6+.9*(l-48);   // points needed per move: rises steadily, slower after level 48 (works up to level 130)
   let target=Math.min(1000+(l-1)*100,Math.round(rate*base/50)*50);
   if(l>=3)target=Math.round(target*(1+((window.__K||K5)-1)*Math.min(1,(l-2)/18))/50)*50;   // ramps in over levels 3-20 so there is no jump   // only 5 colours on the board now: a bit more score for the same effort
-  const p={l,types,moves:base,target,kind:k,gdir:gdirOf(l)};
+  const p={l,types,moves:base,target,kind:k,gdir:gdirOf(l),warp:l>=101,wcols:warpCols(l)};
+  // 121-130: two fixed warps (columns 2 and 7) plus moving ones that shift every 3 moves (every 2 from level 126)
+  if(l>=121){p.wfixed=[1,6];p.wmove=l<=125?2:3;p.winterval=l<=125?3:2;}else{p.wfixed=warpCols(l);p.wmove=0;p.winterval=0;}
   if(window.__MEOW_TEST&&window.__TYPES)p.types=window.__TYPES;
   if(k==='collect'){
     const idx=Math.floor((l-4)/3);
@@ -1606,6 +1721,7 @@ function params(l){
     const rho=.83+1.7*(1-Math.exp(-(l-4)/45)),amt=Math.max(10,Math.round(rho*p.moves/cs.length));
     p.colors=cs.map(t=>[t,amt]);
   }
+  if(k==='home'){p.homeN=HOME_N[l]||3;p.moves=Math.min(34,22+2*p.homeN);}
   if(k==='rescue'){p.cages=Math.min(6+Math.floor(l/4),14)+(l>50?Math.min(Math.floor((l-50)/8),4):0);p.moves=22;p.locked=l>=8?Math.min(1+Math.floor((l-8)/6),Math.floor(p.cages/2),l>60?9:7):0;}
   // obstacles: every 5th level from 21, more often later, and more of them as levels rise
   const off=(l-51)%5;
@@ -1618,6 +1734,7 @@ function goalText(p){
 }
 function goalText0(p){
   if(p.kind==='collect')return 'เก็บ '+p.colors.map(([t,n])=>'แมว'+catName(t,p.l)+' '+n+' ตัว').join(' และ ');
+  if(p.kind==='home')return 'ส่งแมวนักบิน (มีดาวทอง) กลับบ้าน '+p.homeN+' ตัว ให้ตกถึงแถวล่างสุด';
   if(p.kind==='rescue')return 'ช่วยแมวในกรง '+p.cages+' ตัว ด้วยการระเบิดแมวข้างกรง'+(p.locked?' (กรงล็อกกุญแจ '+p.locked+' ตัว ต้องกระทบ 2 ครั้ง)':'');
   return 'ทำให้ถึง '+fmt(p.target)+' คะแนน';
 }
@@ -1626,9 +1743,20 @@ function startLevel(l,intro){
   types=p.types;moves=p.moves;totalMoves=p.moves;target=p.target;score=0;ended=false;busy=true;reached=false;$('fin').hidden=true;
   kind=p.kind;gdir=p.gdir;need={};(p.colors||[]).forEach(([t,n])=>{need[t]=n;});rescueLeft=p.cages||0;lockedN=p.locked||0;obstN=p.obst||0;bonusUsed=0;
   hideCard();clearHint();unselect();cancelAim();
+  warp=!!p.warp;wfixed=p.wfixed||[];wmove=p.wmove||0;winterval=p.winterval||0;wshift=0;wmoved=0;homeLeft=p.homeN||0;astroLeft=0;astroCd=4;
+  wopen=warp?openCols(0):Array(N).fill(false);board.classList.toggle('warp',warp);layout();
   newBoard();updateHud();sceneSet(l);
   musicFor(l);
-  if(intro)toast('ด่าน '+l+': '+goalText(p)+' ใน '+moves+' ตา'+(gdir!=='down'?' · แมวจะเลื่อน'+GTXT[gdir]:''),3400);
+  if(intro)toast('ด่าน '+l+': '+goalText(p)+' ใน '+moves+' ตา'+(gdir!=='down'?' · แมวจะเลื่อน'+GTXT[gdir]:'')+(warp&&kind!=='home'?' · แมวในแถวล่างจะวาร์ปมาจากจุดสีฟ้าด้านบน':''),3400);
+  if(warp){
+    const key=kind==='home'?'home':wmove>0?'move':'warp';
+    const TXT={warp:'ใต้กระดานคือแมวที่จะตกลงมาถัดไป เมื่อเคลียร์แมวบนกระดาน แมวในแถวนั้นจะวาร์ปผ่านก้นหอยสีฟ้า ไปโผล่ที่จุดสีฟ้าด้านบนของคอลัมน์เดียวกัน คอลัมน์ที่ปิดอยู่ (ไม่มีก้นหอย) แมวจะตกลงมาเองเหมือนเดิม',
+      home:'ภารกิจนี้ต้องส่งแมวนักบินอวกาศกลับบ้าน! นักบินมีวงแสงทองและลูกศรชี้ลง เคลียร์แมวข้างล่างให้นักบินตกลงมาถึงแถวล่างสุด มันจะวาร์ปกลับบ้านเอง นักบินไม่โดนระเบิดทำลาย และบางตัวจะมาทางแถวคิวด้านล่าง',
+      move:'วาร์ปย้ายตำแหน่งได้! ก้นหอยสีฟ้าอยู่ที่เดิมตลอด ส่วนก้นหอยสีชมพูจะย้ายคอลัมน์ทุก '+winterval+' ตา (ก่อนย้ายแถบจะกะพริบเตือน) ดูแถวคิวก่อนเดินให้ดี'};
+    const TT={warp:'ประตูวาร์ปแมว',home:'ส่งแมวนักบินกลับบ้าน',move:'วาร์ปย้ายตำแหน่ง'};
+    let seen=0;try{seen=+localStorage.getItem('meow-seen-'+key);}catch(e){}
+    if(!seen)setTimeout(()=>{if(level!==l||ended)return;showCard({img:1,title:TT[key],stars:null,text:TXT[key],buttons:[{t:'เข้าใจแล้ว',fn:()=>{hideCard();try{localStorage.setItem('meow-seen-'+key,'1');}catch(e){}}}]});},1200);
+  }
   setTimeout(async()=>{
     // matches already on the fresh board (e.g. 2x2 blocks) clear right away, for free
     if(ended||level!==l){return;}
@@ -1669,7 +1797,7 @@ function win(){
   const rw=giveReward(stars,prev);
   LB.sync();
   meow();setTimeout(meow,260);winSound();confettiFx();
-  const adFish=Math.max(30,rw.fish||0);
+  const adFish=Math.max(50,(rw.fish||0)+20);
   showCard({img:1,title:'ผ่านด่าน '+level+'!',stars,
     text:kind!=='score'?'ทำภารกิจสำเร็จ เหลือ '+Math.max(0,moves)+' ตา':'ได้ '+fmt(score)+' คะแนน'+(bonusUsed?' (รวมโบนัสตาที่เหลือ '+bonusUsed+' ตา)':''),
     extra:rewardHtml(rw),
@@ -1886,22 +2014,23 @@ function offerFull(id,done){
      fish:()=>{P.fish+=it.price;persist();fin('รับปลาแทน +'+it.price+' ตัว');}});
 }
 function randomItem(){const pool=ITEM_IDS.flatMap(x=>Array(ITEMS[x].w).fill(x));return pool[rnd(pool.length)];}
-const AD_WAIT=5*3600*1000,AD_MAX=3;   // each ad type: 3 views per 5-hour window, the window starts at the first view (device clock)
+const AD_WAIT=5*3600*1000,AD_MAX=3,AD_MAXK={moves:1e9,win:5};   // per type: moves (after losing) is unlimited, win bonus 5, others 3 views per 5-hour window
+const adMax=k=>AD_MAXK[k]||AD_MAX;   // each ad type: 3 views per 5-hour window, the window starts at the first view (device clock)
 // P.ads[k]={s:windowStart(ms),n:viewsInWindow}. Old saves stored plain numbers there, which count as "no window".
 function adState(k){
   let a=P.ads[k];const now=Date.now();
   if(!a||typeof a!=='object'||!(a.s>1e12)){return {n:0,wait:0};}
   if(a.s>now){a.s=now;persist();}   // clock moved backwards: restart the window instead of unlocking
   if(now>=a.s+AD_WAIT){return {n:0,wait:0};}
-  return {n:a.n|0,wait:(a.n|0)>=AD_MAX?a.s+AD_WAIT-now:0};
+  return {n:a.n|0,wait:(a.n|0)>=adMax(k)?a.s+AD_WAIT-now:0};
 }
 const adWait=k=>adState(k).wait;
-const adLeft=k=>AD_MAX-adState(k).n;
+const adLeft=k=>adMax(k)-adState(k).n;
 function adUse(k){const a=P.ads[k],now=Date.now();
   if(a&&typeof a==='object'&&a.s>1e12&&now<a.s+AD_WAIT)a.n=(a.n|0)+1;else P.ads[k]={s:now,n:1};
   persist();}
 function fmtWait(ms){const s=Math.ceil(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=s%60;return h+':'+String(m).padStart(2,'0')+':'+String(c).padStart(2,'0');}
-const waitMsg=k=>'ดูโฆษณานี้ครบ 3 ครั้งแล้ว รอ '+fmtWait(adWait(k))+' ถึงจะดูได้อีก';
+const waitMsg=k=>'ดูโฆษณานี้ครบ '+adMax(k)+' ครั้งแล้ว รอ '+fmtWait(adWait(k))+' ถึงจะดูได้อีก';
 // returns false (and says why) when today's limit is used up
 function askAd(kind,onDone){
   if(adLeft(kind)<=0){stoast(waitMsg(kind));return false;}
@@ -1987,8 +2116,8 @@ renderDock();
 /* ---------- layout ---------- */
 function layout(){
   const pad=parseFloat(getComputedStyle(board.parentElement).paddingLeft)||8;
-  const w=stage.clientWidth-2*pad-2,h=stage.clientHeight-2*pad-10;
-  cell=Math.max(24,Math.floor(Math.min(w,h)/N));
+  const w=stage.clientWidth-2*pad-2,h=stage.clientHeight-2*pad-10,rows=warp?9.9:N;
+  cell=Math.max(24,Math.floor(Math.min(w/N,h/rows)));
   board.style.setProperty('--cell',cell+'px');
   // pixel-art cats are 32px sprites: on sharp screens use a whole-number scale in device pixels so every art pixel stays square
   const dpr=window.devicePixelRatio||1,ideal=cell*dpr/32,k=ideal>=3?Math.round(ideal):ideal;
@@ -1996,6 +2125,7 @@ function layout(){
   const ii=44*dpr/32,ik=ii>=3?Math.round(ii):ii;
   document.documentElement.style.setProperty('--isp',(32*ik/dpr)+'px');
   fxSize();
+  fxc.style.top=(pad+(warp?Math.round(cell*.3):0))+'px';
 }
 if('ResizeObserver' in window)new ResizeObserver(layout).observe(stage);
 window.addEventListener('resize',layout);
@@ -2479,7 +2609,7 @@ $('byeBack').addEventListener('click',()=>{clearTimeout(S_BYE);show('home');});
 $('fin').addEventListener('click',finishLevel);
 $('restart').addEventListener('click',()=>{if(!busy||ended)startLevel(level,true);});
 
-if(window.__MEOW_TEST)window.__MEOW={params,showAd,testSp:(k,s)=>{setSpecial(at(k),s);},testFin:()=>{reached=true;return finishLevel();},praise,fireworks,playEvt,debrisFx,shake,openDaily,get grid(){return grid;},get score(){return score;},get needOf(){return need;},get moves(){return moves;},get busy(){return busy;},get ended(){return ended;},findMove,trySwap,lose,setMoves:v=>{moves=v;updateHud();},startLevel,finishLevel,showAd,adReward,adMoves,adLeft,buySlot,goalText,gdirOf,kindOf,findGroups,setSpecial,N,P,useItem,giveReward,buy,onSlot,openShop,borderKeys,ballPath,ITEMS,get level(){return level;},show,renderMap,openLevel,openSettings,openGuide,openDress,sceneCheer,addItem,offerFull,renderDock,canAdd,openExit,playLevel,leaveGame,LEVELS,params};
+if(window.__MEOW_TEST)window.__MEOW={get qT(){return qT;},get homeLeft(){return homeLeft;},get astroLeft(){return astroLeft;},get wopen(){return wopen;},testAstro:(r,c)=>{const o=grid[r][c];o.t=-4;setSpecial(o,null);},params,showAd,testSp:(k,s)=>{setSpecial(at(k),s);},testFin:()=>{reached=true;return finishLevel();},praise,fireworks,playEvt,debrisFx,shake,openDaily,get grid(){return grid;},get score(){return score;},get needOf(){return need;},get moves(){return moves;},get busy(){return busy;},get ended(){return ended;},findMove,trySwap,lose,setMoves:v=>{moves=v;updateHud();},startLevel,finishLevel,showAd,adReward,adMoves,adLeft,buySlot,goalText,gdirOf,kindOf,findGroups,setSpecial,N,P,useItem,giveReward,buy,onSlot,openShop,borderKeys,ballPath,ITEMS,get level(){return level;},show,renderMap,openLevel,openSettings,openGuide,openDress,sceneCheer,addItem,offerFull,renderDock,canAdd,openExit,playLevel,leaveGame,LEVELS,params};
 
 show('home');
 })();
