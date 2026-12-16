@@ -9,7 +9,7 @@
 //      | "number-garden"  (table `scores_ng`, tie-break = score = best single-level score)
 
 const GAMES = {
-  'cozy-cat-combo': { table: 'scores', tie: 'stars', maxLevel: 130, tieMax: (level) => level * 3, avatars: 11, hats: 256 },
+  'cozy-cat-combo': { table: 'scores', tie: 'stars', maxLevel: 130, tieMax: (level) => level * 3, avatars: 11, hats: 512 },
   'number-garden': { table: 'scores_ng', tie: 'score', maxLevel: 500, tieMax: () => 10000000 },
 };
 

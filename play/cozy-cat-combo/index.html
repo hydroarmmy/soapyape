@@ -43,6 +43,8 @@
     .board.big li{grid-template-columns:40px 48px 1fr auto;gap:10px;font-size:24px}
     .board.big li .av,.board.big li .av img{width:48px;height:48px}
     .board.big li .av img.hat{width:200%;height:300%;max-width:none}
+    .board li .av i.sa{position:absolute;left:0;bottom:0;width:100%;height:100%;background:url(game/acc/sheet.png?v=1) no-repeat;background-size:900% 300%;background-position:calc(var(--c)*12.5%) 0;image-rendering:pixelated;animation:saf .8s steps(1,end) infinite}
+    @keyframes saf{0%{background-position-y:0}34%{background-position-y:50%}67%{background-position-y:100%}}
     .board li .av img.acc{left:-50%;top:auto;bottom:0;width:200%;height:200%;max-width:none}
     .board.big li .av img.acc{width:200%;height:200%}
     .board ol{padding-top:30px}
@@ -96,7 +98,7 @@
     function render(d){
       var top=(d&&d.top)||[];
       if(!top.length){list.innerHTML='<li><p class="empty">ยังไม่มีใครบนตาราง · เป็นคนแรกเลย!</p></li>';return;}
-      function hatImgs(c){c=c|0;var o=[],a=[c%16,Math.floor(c/16)%16],i,x;for(i=0;i<2;i++){x=a[i];if(x<1||x>15||(i&&x===a[0]))continue;o.push((x>=6&&x<=10)||x===15?'<img class="acc" src="game/acc/'+x+'.png?v=3" alt="">':'<img class="hat" src="game/hats/'+x+'.png?v=3" alt="">');}return o.join('');}
+      function hatImgs(c){c=c|0;var big=c>=256,b=big?c-256:c,o=[],a=[b%16,Math.floor(b/16)%16+(big?16:0)],i,x;for(i=0;i<2;i++){x=a[i];if(x<1||x>19||(x>15&&x<16)||(i&&x===a[0]))continue;var sa=x>=6&&x<=10?x-6:x>=16?x-11:-1;o.push(sa>=0?'<i class="sa" style="--c:'+sa+'"></i>':x===15?'<img class="acc" src="game/acc/'+x+'.png?v=3" alt="">':'<img class="hat" src="game/hats/'+x+'.png?v=3" alt="">');}return o.join('');}
       function row(r,i){
         var me=!!r.mine;
         return '<li'+(me?' class="me"':'')+'><span class="n">'+(i<3?'<img class="md" src="game/medal/'+(i+1)+'.png?v=1" alt="'+(i+1)+'">':(i+1)+'.')+'</span><span class="av"><img src="game/cats/'+((r.avatar|0)%11)+'.png" alt="">'+hatImgs(r.hat)+'</span><span class="nm">'+esc(r.name)+'</span><span class="lv">ด่าน '+r.level+'</span></li>';
