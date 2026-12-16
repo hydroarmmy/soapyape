@@ -102,6 +102,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .bar{height:10px;border-radius:99px;background:var(--paper-edge);overflow:hidden;margin-top:4px}
 .bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#ffb24d,var(--pink));transition:width .35s ease}
 
+@media (max-height:900px){body.warpL .scene{height:clamp(40px,5.4dvh,48px)}}
 .stage{flex:1;min-height:0;display:grid;place-items:center}
 .scenebox{position:relative;flex:none;isolation:isolate;z-index:0}
 .fin{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:300;white-space:nowrap;font-size:15px;padding:7px 16px;animation:finpulse 1.6s ease-in-out infinite}
@@ -117,13 +118,13 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
   background-image:conic-gradient(var(--cell-b) 25%,var(--cell-a) 0 50%,var(--cell-b) 0 75%,var(--cell-a) 0);
   background-size:calc(var(--cell)*2) calc(var(--cell)*2);
 }
-.board.warp{--oy:calc(var(--cell)*.3);height:calc(var(--cell)*9.9);background:#141d48}
+.board.warp{--oy:calc(var(--cell)*.3);height:calc(var(--cell)*9.5);background:#141d48;overflow:hidden}
 .wfield{position:absolute;left:0;width:100%;top:var(--oy);height:calc(var(--cell)*8);background-color:var(--cell-a);background-image:conic-gradient(var(--cell-b) 25%,var(--cell-a) 0 50%,var(--cell-b) 0 75%,var(--cell-a) 0);background-size:calc(var(--cell)*2) calc(var(--cell)*2)}
 .wtop{position:absolute;left:0;top:0;width:100%;height:var(--oy);display:flex;background:linear-gradient(#0a1033,#1c2a6a)}
-.wmid{position:absolute;left:0;width:100%;top:calc(var(--oy) + var(--cell)*8);height:calc(var(--cell)*.5);display:flex;background:linear-gradient(#1c2a6a,#0e1745);border-top:2px solid #5d7bff;box-shadow:0 -4px 10px rgba(93,123,255,.35)}
-.wqrow{position:absolute;left:0;width:100%;top:calc(var(--oy) + var(--cell)*8.5);height:var(--cell);background:rgba(8,14,48,.78)}
+.wmid{position:absolute;left:0;width:100%;top:calc(var(--oy) + var(--cell)*8);height:calc(var(--cell)*.3);display:flex;background:linear-gradient(#1c2a6a,#0e1745);border-top:2px solid #5d7bff;box-shadow:0 -4px 10px rgba(93,123,255,.35)}
+.wqrow{position:absolute;left:0;width:100%;top:calc(var(--oy) + var(--cell)*8.3);height:calc(var(--cell)*.9);background:rgba(8,14,48,.78)}
 .wtop i,.wmid i{flex:1;display:grid;place-items:center;transition:background .2s}
-.wmid svg{width:calc(var(--cell)*.4);height:calc(var(--cell)*.4);animation:spin 3s linear infinite;filter:drop-shadow(0 0 4px #8fe3ff)}
+.wmid svg{width:calc(var(--cell)*.26);height:calc(var(--cell)*.26);animation:spin 3s linear infinite;filter:drop-shadow(0 0 4px #8fe3ff)}
 .wtop i.open::after{content:"";width:calc(var(--cell)*.2);height:calc(var(--cell)*.2);border-radius:50%;background:#d6f7ff;box-shadow:0 0 6px 2px #5ad0ff,0 0 14px 5px rgba(90,208,255,.55);animation:wdot 1.2s ease-in-out infinite}
 .wmid i.closed::after{content:"";width:34%;height:3px;border-radius:2px;background:#2d3a78}
 @keyframes wdot{50%{transform:scale(.6);opacity:.7}}
@@ -812,7 +813,7 @@ function setPos(o,r,c){o.el.style.setProperty('--x',c);o.el.style.setProperty('-
 const at=k=>grid[R(k)][C(k)];
 
 const SWIRL='<svg viewBox="0 0 24 24" fill="none" stroke="#8fe3ff" stroke-width="2.2" stroke-linecap="round"><path d="M12 12a1.6 1.6 0 0 1 3.2 0a3.2 3.2 0 0 1-6.4 0a4.8 4.8 0 0 1 9.6 0a6.4 6.4 0 0 1-12.8 0a8 8 0 0 1 16 0"/></svg>';
-function qMake(c){const o=mk(0,c,qT[c],null,N+.5);o.el.classList.add('qtile');return o;}
+function qMake(c){const o=mk(0,c,qT[c],null,N+.3);o.el.classList.add('qtile');return o;}
 function nextType(){   // next cat colour; on 'home' levels it is sometimes an astronaut (-4)
   if(kind==='home'&&astroLeft>0&&--astroCd<=0){astroLeft--;astroCd=5+rnd(5);return -4;}
   return rnd(types);
@@ -1742,7 +1743,7 @@ function startLevel(l,intro){
   kind=p.kind;gdir=p.gdir;need={};(p.colors||[]).forEach(([t,n])=>{need[t]=n;});rescueLeft=p.cages||0;lockedN=p.locked||0;obstN=p.obst||0;bonusUsed=0;
   hideCard();clearHint();unselect();cancelAim();
   warp=!!p.warp;wfixed=p.wfixed||[];wmove=p.wmove||0;winterval=p.winterval||0;wshift=0;wmoved=0;homeLeft=p.homeN||0;astroLeft=0;astroCd=4;
-  wopen=warp?openCols(0):Array(N).fill(false);board.classList.toggle('warp',warp);layout();
+  wopen=warp?openCols(0):Array(N).fill(false);board.classList.toggle('warp',warp);document.body.classList.toggle('warpL',warp);layout();
   newBoard();updateHud();sceneSet(l);
   musicFor(l);
   if(intro)toast('ด่าน '+l+': '+goalText(p)+' ใน '+moves+' ตา'+(gdir!=='down'?' · แมวจะเลื่อน'+GTXT[gdir]:'')+(warp&&kind!=='home'?' · แมวในแถวล่างจะวาร์ปมาจากจุดสีฟ้าด้านบน':''),3400);
@@ -2114,7 +2115,7 @@ renderDock();
 /* ---------- layout ---------- */
 function layout(){
   const pad=parseFloat(getComputedStyle(board.parentElement).paddingLeft)||8;
-  const w=stage.clientWidth-2*pad-2,h=stage.clientHeight-2*pad-10,rows=warp?9.9:N;
+  const w=stage.clientWidth-2*pad-2,h=stage.clientHeight-2*pad-10,rows=warp?9.5:N;
   cell=Math.max(24,Math.floor(Math.min(w/N,h/rows)));
   board.style.setProperty('--cell',cell+'px');
   // pixel-art cats are 32px sprites: on sharp screens use a whole-number scale in device pixels so every art pixel stays square
@@ -2193,7 +2194,7 @@ function sceneSet(l){
   }
   el.innerHTML=h;
   sc.walkers=[];
-  const size=Math.round(H*.34/16)*16||32;
+  const refH=Math.min(150,Math.max(84,innerHeight*.15)),size=Math.max(32,Math.round(refH*.34/16)*16);
   for(let t=0;t<types;t++){
     const im=new Image();im.src=catImg(t);im.alt='';im.className='walker';im.style.width=size+'px';
     el.appendChild(im);
@@ -2243,7 +2244,7 @@ function sceneFrame(dt,still){
     const bob=walking?Math.abs(Math.sin(w.ph))*3:0;
     const hop=w.hop>0&&w.hop<.45?Math.sin(Math.PI*w.hop/.45)*H*.18:0;
     w.el.style.transform='translate('+Math.round(w.x)+'px,'+(-Math.round(bob+hop))+'px) scaleX('+(w.dir>0?1:-1)+')';
-    w.el.style.bottom=(4+w.lane*22)+'%';
+    w.el.style.bottom=(4+w.lane*(document.body.classList.contains('warpL')?6:22))+'%';
     w.el.style.zIndex=String(Math.round(100-w.lane*100));
     if(w.say){const bw=w.say.offsetWidth||70;w.say.style.left=Math.max(bw/2+2,Math.min(W-bw/2-2,Math.round(w.x+w.size/2)))+'px';w.say.style.bottom='calc('+(4+w.lane*22)+'% + '+Math.round(w.size*1.02+8+(w.sayLift||0))+'px)';}
   }
