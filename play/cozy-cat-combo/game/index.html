@@ -185,7 +185,6 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 @keyframes shine{from{background-position:130% 0}to{background-position:-30% 0}}
 @keyframes twink{0%,100%{opacity:0;transform:scale(.2) rotate(0)}50%{opacity:1;transform:scale(1.1) rotate(45deg)}}
 @keyframes glowf{from{filter:drop-shadow(0 0 3px rgba(255,255,255,.7))}to{filter:drop-shadow(0 0 11px rgba(255,255,255,1)) brightness(1.18)}}
-@media (prefers-reduced-motion:reduce){.spx,.rainbow,.rainbow::after,.tw{animation:none!important}}
 @keyframes spbob{50%{transform:scale(1.07)}}
 @keyframes spin{to{transform:rotate(360deg)}}
 .tile.sel .rainbow,.tile.pop .rainbow{animation:none}
@@ -345,7 +344,6 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 @media (max-width:340px){.slot,.shopbtn{width:46px;height:46px}.slots{gap:6px}.pill{font-size:17px;padding:0 8px}}
 @media (max-width:340px){.dock.many .slot{width:auto;height:auto}.dock.many .pill svg{display:none}.dock.many .pill{padding:0 7px;font-size:15px}.dock.many .shopbtn{width:40px;height:40px}.dock.many .slots{gap:3px}}
 @media (prefers-reduced-motion:reduce){
-  .rainbow,.rainbow svg,.tile[data-sp]::before{animation:none}
   .float{animation-duration:.01ms}
 }
 </style>
