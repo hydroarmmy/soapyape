@@ -69,7 +69,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .scene .walker{position:absolute;left:0;height:auto;image-rendering:pixelated;pointer-events:none;filter:drop-shadow(0 2px 0 rgba(10,40,90,.25));will-change:transform}
 @media (max-height:640px){.scene{display:none}}
 /* phones: give the board more room (hide the title, shorter scene, tighter gaps) */
-@media (max-width:480px){body{padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}.frame{padding:5px;border-radius:18px}.brand h1{display:none}.app{gap:8px}.hud{gap:6px}.stat{padding:2px 10px 3px;border-radius:12px}.stat .lbl{font-size:10px;line-height:1.05}.stat b{font-size:17px;line-height:1}.goal{font-size:10px}.stat .bar{height:6px;margin-top:1px}.stat.score .scoreline{line-height:1}.goals img{height:16px}.stat.score:has(.goals:not([hidden])) .scoreline{display:none}.stat:not(.score){flex-direction:row;align-items:center;justify-content:center;gap:5px;padding:2px 9px}.goals{min-height:22px;gap:4px 8px}.goals b{font-size:15px}.app{gap:6px}.frame{padding:4px}}
+@media (max-width:480px){body{padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}.frame{padding:5px;border-radius:18px}.brand h1{display:none}.app{gap:8px}.hud{gap:6px}.stat{padding:2px 10px 3px;border-radius:12px}.stat .lbl{font-size:10px;line-height:1.05}.stat b{font-size:17px;line-height:1}.goal{font-size:10px}.stat .bar{height:6px;margin-top:1px}.stat.score .scoreline{line-height:1}.gc img,.cgi{width:22px;height:22px}.astroi{width:22px;height:22px;margin-right:2px}.goals img{height:22px}.stat.score:has(.goals:not([hidden])) .scoreline{display:none}.stat:not(.score){flex-direction:row;align-items:center;justify-content:center;gap:5px;padding:2px 9px}.goals{min-height:22px;gap:4px 8px}.goals b{font-size:15px}.app{gap:6px}.frame{padding:4px}}
 .tools{display:flex;gap:6px;flex-wrap:nowrap}
 .adov{position:fixed;inset:0;z-index:90;background:rgba(10,30,70,.85);display:grid;place-items:center;padding:16px}
 .adbox{width:min(100%,340px);background:var(--paper);border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:10px;text-align:center;box-shadow:0 6px 0 var(--paper-edge)}
@@ -340,7 +340,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .dc.gift{background:#fff3d6}.dc.got{opacity:.5}.dc.got::after{content:"✓";position:absolute;right:3px;top:0;color:#2e9d55;font-size:14px}
 .dc.today{border-color:#ff8fb1;box-shadow:0 0 0 2px #ff8fb1}
 @media (max-height:860px){.mbtn.daily{padding:8px 12px;font-size:16px}.tagline{display:none}.u-logo{width:min(244px,22vh)}.homeavw .avw{width:min(84px,8vh);height:min(84px,8vh)}.mbtn.dress{padding:5px 14px;font-size:14px}}
-@media (max-width:420px){.goals{flex-wrap:nowrap;gap:2px 5px}.goals img{height:14px}.goals b{font-size:14px}.stat.score{padding:2px 6px 3px}}
+@media (max-width:420px){.goals{flex-wrap:nowrap;gap:2px 5px}.gc img,.cgi{width:19px;height:19px}.astroi{width:19px;height:19px}.goals img{height:19px}.goals b{font-size:14px}.stat.score{padding:2px 6px 3px}}
 @media (max-width:380px){h1{font-size:22px}.stat b{font-size:20px}.title{font-size:42px}}
 @media (max-width:340px){.slot,.shopbtn{width:46px;height:46px}.slots{gap:6px}.pill{font-size:17px;padding:0 8px}}
 @media (max-width:340px){.dock.many .slot{width:auto;height:auto}.dock.many .pill svg{display:none}.dock.many .pill{padding:0 7px;font-size:15px}.dock.many .shopbtn{width:40px;height:40px}.dock.many .slots{gap:3px}}
@@ -1023,8 +1023,10 @@ function addFx(dur,draw){
 }
 function fxLoop(now){
   fg.clearRect(0,0,cell*N,cell*N);
-  fxs=fxs.filter(f=>{const t=(now-f.t0)/f.dur;if(t>=1)return false;if(t>=0)f.draw(fg,t);return true;});
+  // one bad effect must never freeze the canvas: drop it, reset the context and keep the loop running
+  fxs=fxs.filter(f=>{const t=(now-f.t0)/f.dur;if(t>=1)return false;if(t>=0){try{fg.save();f.draw(fg,t);fg.restore();}catch(e){try{fg.restore();}catch(e2){}fg.globalAlpha=1;fg.globalCompositeOperation='source-over';return false;}}return true;});
   fxRaf=fxs.length?requestAnimationFrame(fxLoop):0;
+  if(!fxs.length)fg.clearRect(0,0,cell*N,cell*N);
 }
 function diamond(g,x,y,q){g.beginPath();g.moveTo(x,y-q*2);g.lineTo(x+q,y);g.lineTo(x,y+q*2);g.lineTo(x-q,y);g.closePath();g.fill();}
 function popFx(x,y,color,small){
@@ -1626,7 +1628,7 @@ board.addEventListener('pointerup',endDrag);
 board.addEventListener('pointercancel',endDrag);
 
 /* ---------- HUD, toast, overlay ---------- */
-const starsFor=sc=>{if(kind!=='score'){const f=moves/totalMoves;return f>=.4?3:f>=.2?2:1;}const r=sc/target;return r>=2?3:r>=1.4?2:1;};
+const starsFor=sc=>{if(kind!=='score'){const f=moves/totalMoves;return f>=.4?3:f>=.2?2:1;}const r=sc/target;return r>=1.6?3:r>=1.25?2:1;};
 const hitT=new Set();   // goal cats just collected: their HUD icon shakes
 function updateHud(){
   $('lvl').textContent=level+(GARR[gdir]?' '+GARR[gdir]:'');
@@ -1703,10 +1705,12 @@ const WARP_COLS=[[2,5],[0,4,6],[1,4,7],[0,2,5,7],[1,3,4,6],[0,2,4,5,7],[1,2,4,6,
 const warpCols=l=>l<101?[]:l>110?[0,1,2,3,4,5,6,7]:WARP_COLS[l-101];
 function params(l){
   const types=5,k=kindOf(l);
-  const base=l<=3?22:l<=60?Math.max(16,22-Math.floor((l-3)/6)):l<=100?15:14;
-  const rate=l<=48?55+2.2*l:160.6+.9*(l-48);   // points needed per move: rises steadily, slower after level 48 (works up to level 130)
-  let target=Math.min(1000+(l-1)*100,Math.round(rate*base/50)*50);
-  if(l>=3)target=Math.round(target*(1+((window.__K||K5)-1)*Math.min(1,(l-2)/18))/50)*50;   // ramps in over levels 3-20 so there is no jump   // only 5 colours on the board now: a bit more score for the same effort
+  const base=l<=60?22:l<=100?21:20;   // score levels keep 20+ moves so the player has room to build combos
+  // points needed: same per-move demand as before, but the target never goes down from one level to the next
+  const rawT=i=>{const bo=i<=3?22:i<=60?Math.max(16,22-Math.floor((i-3)/6)):i<=100?15:14,rt=i<=48?55+2.2*i:160.6+.9*(i-48);let t=Math.min(1000+(i-1)*100,Math.round(rt*bo/50)*50);if(i>=3)t=Math.round(t*(1+((window.__K||K5)-1)*Math.min(1,(i-2)/18))/50)*50;
+    if(i>33)t=2950+Math.round((i-33)*6/50)*50;   // after level 33 the target rises only slowly (players found 4000-5000 far too hard)
+    return t;};
+  let target=0;for(let i=1;i<=l;i++){const v=rawT(i);target=Math.max(target,v);}
   const p={l,types,moves:base,target,kind:k,gdir:gdirOf(l),warp:l>=101,wcols:warpCols(l)};
   // 121-130: two fixed warps (columns 2 and 7) plus moving ones that shift every 3 moves (every 2 from level 126)
   if(l>=121){p.wfixed=[1,6];p.wmove=l<=125?2:3;p.winterval=l<=125?3:2;}else{p.wfixed=warpCols(l);p.wmove=0;p.winterval=0;}
