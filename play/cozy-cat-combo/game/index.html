@@ -59,7 +59,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .stat.score{gap:0}
 .scoreline{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .goal{font-size:12px;opacity:.75;white-space:nowrap;font-variant-numeric:tabular-nums}
-.scene{position:relative;flex:none;height:clamp(84px,15dvh,150px);border-radius:16px;overflow:hidden;box-shadow:0 3px 0 var(--paper-edge),0 0 0 2px #fff;background:#9ad6ff}
+.scene{position:relative;flex:none;height:clamp(40px,5.4dvh,48px);border-radius:16px;overflow:hidden;box-shadow:0 3px 0 var(--paper-edge),0 0 0 2px #fff;background:#9ad6ff}
 .scene .gnd{position:absolute;left:0;right:0;bottom:0;height:42%}
 .scene .prop{position:absolute;line-height:0;pointer-events:none}
 .scene .say{position:absolute;z-index:200;pointer-events:none;transform:translateX(-50%);background:#fff;color:#111;border:3px solid #111;padding:2px 8px 1px;font:700 15px/1.25 'Pixelify Sans','Mali',monospace;letter-spacing:.5px;white-space:nowrap;animation:sayPop 1.5s ease-out forwards}
@@ -102,7 +102,6 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .bar{height:10px;border-radius:99px;background:var(--paper-edge);overflow:hidden;margin-top:4px}
 .bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#ffb24d,var(--pink));transition:width .35s ease}
 
-@media (max-height:900px){body.warpL .scene{height:clamp(40px,5.4dvh,48px)}}
 .stage{flex:1;min-height:0;display:grid;place-items:center}
 .scenebox{position:relative;flex:none;isolation:isolate;z-index:0}
 .fin{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:300;white-space:nowrap;font-size:15px;padding:7px 16px;animation:finpulse 1.6s ease-in-out infinite}
@@ -2244,7 +2243,7 @@ function sceneFrame(dt,still){
     const bob=walking?Math.abs(Math.sin(w.ph))*3:0;
     const hop=w.hop>0&&w.hop<.45?Math.sin(Math.PI*w.hop/.45)*H*.18:0;
     w.el.style.transform='translate('+Math.round(w.x)+'px,'+(-Math.round(bob+hop))+'px) scaleX('+(w.dir>0?1:-1)+')';
-    w.el.style.bottom=(4+w.lane*(document.body.classList.contains('warpL')?6:22))+'%';
+    w.el.style.bottom=(4+w.lane*6)+'%';
     w.el.style.zIndex=String(Math.round(100-w.lane*100));
     if(w.say){const bw=w.say.offsetWidth||70;w.say.style.left=Math.max(bw/2+2,Math.min(W-bw/2-2,Math.round(w.x+w.size/2)))+'px';w.say.style.bottom='calc('+(4+w.lane*22)+'% + '+Math.round(w.size*1.02+8+(w.sayLift||0))+'px)';}
   }
@@ -2266,6 +2265,18 @@ function leaveGame(to){
   show(to);
 }
 function playLevel(l){closeModal();show('game');startLevel(l,true);}
+/* dev panel: open the game with ?dev=1 to jump to any level (not shown to players) */
+(function(){
+  let on=false;try{on=/[?&]dev=1/.test(location.search);if(on)localStorage.setItem('meow-dev','1');else if(/[?&]dev=0/.test(location.search))localStorage.removeItem('meow-dev');else on=localStorage.getItem('meow-dev')==='1';}catch(e){}
+  if(!on)return;
+  const d=document.createElement('div');
+  d.style.cssText='position:fixed;left:6px;bottom:6px;z-index:9999;font:700 13px system-ui,sans-serif;background:rgba(20,29,72,.92);color:#fff;border-radius:12px;padding:6px 8px;display:flex;gap:4px;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.4)';
+  const mkb=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.style.cssText='border:0;border-radius:8px;padding:6px 9px;font:inherit;background:#ffd54a;color:#222';b.onclick=f;return b;};
+  const inp=document.createElement('input');inp.type='number';inp.min=1;inp.max=LEVELS;inp.value=101;inp.style.cssText='width:56px;font:inherit;padding:5px;border-radius:8px;border:0';
+  const go=l=>{l=Math.max(1,Math.min(LEVELS,Math.floor(+l)||1));inp.value=l;playLevel(l);};
+  d.append('DEV',mkb('<',()=>go(+inp.value-1)),inp,mkb('>',()=>go(+inp.value+1)),mkb('Go',()=>go(inp.value)),mkb('x',()=>{d.remove();}));
+  document.body.appendChild(d);
+})();
 let stT=0;
 function stoast(t){
   const e=$('stoast');e.textContent=t;e.classList.add('on');
