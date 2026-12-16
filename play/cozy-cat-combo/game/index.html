@@ -1723,7 +1723,7 @@ function params(l){
   if(k==='rescue'){p.cages=Math.min(6+Math.floor(l/4),14)+(l>50?Math.min(Math.floor((l-50)/8),4):0);p.moves=22;p.locked=l>=8?Math.min(1+Math.floor((l-8)/6),Math.floor(p.cages/2),l>60?9:7):0;}
   // obstacles: every 5th level from 21, more often later, and more of them as levels rise
   const off=(l-51)%5;
-  p.obst=(l>=21&&l<51&&(l-21)%5===0)||(l>=51&&(off===0||off===2||(l>=91&&off===4)))?Math.min(2+Math.floor((l-21)/10),9):0;
+  p.obst=(l>=21&&l<51&&(l-21)%5===0)||(l>=51&&(off===0||off===2||(l>=91&&off===4)))?(l>=101?4:l>=71?3:2):0;   // obstacle count: 2 up to level 70, 3 for 71-100, 4 from 101 (kinds and positions stay random)
   return p;
 }
 function goalText(p){
