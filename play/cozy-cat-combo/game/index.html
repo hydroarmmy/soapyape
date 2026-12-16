@@ -69,7 +69,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .scene .walker{position:absolute;left:0;height:auto;image-rendering:pixelated;pointer-events:none;filter:drop-shadow(0 2px 0 rgba(10,40,90,.25));will-change:transform}
 @media (max-height:640px){.scene{display:none}}
 /* phones: give the board more room (hide the title, shorter scene, tighter gaps) */
-@media (max-width:480px){body{padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}.frame{padding:5px;border-radius:18px}.brand h1{display:none}.app{gap:8px}.hud{gap:6px}.stat{padding:2px 10px 3px;border-radius:12px}.stat .lbl{font-size:10px;line-height:1.05}.stat b{font-size:17px;line-height:1}.goal{font-size:10px}.stat .bar{height:6px;margin-top:1px}.stat.score .scoreline{line-height:1}.gc img,.cgi{width:36px;height:36px}.astroi{width:36px;height:36px;margin-right:2px}.goals img{height:36px}.goals b{font-size:19px}.stat.score:has(.goals:not([hidden])) .scoreline{display:none}.stat:not(.score){flex-direction:row;align-items:center;justify-content:center;gap:5px;padding:2px 9px}.goals{min-height:36px;gap:4px 8px}.app{gap:6px}.frame{padding:4px}}
+@media (max-width:480px){body{padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}.frame{padding:5px;border-radius:18px}.brand h1{display:none}.app{gap:8px}.hud{gap:6px}.stat{padding:2px 10px 3px;border-radius:12px}.stat .lbl{font-size:10px;line-height:1.05}.stat b{font-size:17px;line-height:1}.goal{font-size:10px}.stat .bar{height:6px;margin-top:1px}.stat.score .scoreline{line-height:1}.gc img,.cgi{width:36px;height:36px}.astroi,.hcat{width:36px;height:36px;margin-right:2px}.goals img{height:36px}.goals b{font-size:19px}.stat.score:has(.goals:not([hidden])) .scoreline{display:none}.stat:not(.score){flex-direction:row;align-items:center;justify-content:center;gap:5px;padding:2px 9px}.goals{min-height:36px;gap:4px 8px}.app{gap:6px}.frame{padding:4px}}
 .tools{display:flex;gap:6px;flex-wrap:nowrap}
 .adov{position:fixed;inset:0;z-index:90;background:rgba(10,30,70,.85);display:grid;place-items:center;padding:16px}
 .adbox{width:min(100%,340px);background:var(--paper);border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:10px;text-align:center;box-shadow:0 6px 0 var(--paper-edge)}
@@ -127,10 +127,13 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .wtop i.open::after{content:"";width:calc(var(--cell)*.2);height:calc(var(--cell)*.2);border-radius:50%;background:#d6f7ff;box-shadow:0 0 6px 2px #5ad0ff,0 0 14px 5px rgba(90,208,255,.55);animation:wdot 1.2s ease-in-out infinite}
 .wmid i.closed::after{content:"";width:34%;height:3px;border-radius:2px;background:#2d3a78}
 @keyframes wdot{50%{transform:scale(.6);opacity:.7}}
-.tile.astro::before{content:"";position:absolute;inset:2%;border-radius:50%;border:3px solid #ffd54a;background:radial-gradient(circle,rgba(255,236,150,.8),rgba(255,213,74,.15) 70%);box-shadow:0 0 10px 3px rgba(255,200,40,.9);animation:ring 1.3s ease-in-out infinite}
-.tile.astro::after{content:"";position:absolute;right:0;top:0;width:34%;height:34%;background:#ffd54a;clip-path:polygon(50% 0,62% 36%,100% 38%,70% 60%,80% 100%,50% 76%,20% 100%,30% 60%,0 38%,38% 36%);filter:drop-shadow(0 1px 0 #7a5200);animation:ahb 1s ease-in-out infinite}
-.ahome{position:absolute;bottom:-4%;left:50%;translate:-50% 0;font-size:calc(var(--cell)*.3);line-height:1;color:#ffe36b;text-shadow:0 1px 0 #3a2a00,0 0 6px #ffb000;animation:ahb 1s ease-in-out infinite}
-@keyframes ahb{50%{margin-bottom:-3px}}
+.halo{position:absolute;left:3%;top:-9%;width:94%;aspect-ratio:1;pointer-events:none;background:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAYAAACinX6EAAAAAXNSR0IArs4c6QAAATZJREFUaIHtl7FtwzAQRY9AnDITnBoHzgDpPIHqLBPAExjQMq49QToPYMNpzAlcJgVTBCccT0QkGZIoxP91Eoi7+1+fBEV057iuC5k59Cnsve9cOyfJIVNiPz/eexVerqvGuzmaEg0kwlNiF9ddr8LfT2+Nd2LKLUaMlUBHCeFWbFGe+vSuuexX0bOY0mbElAl0zByscCv41uhaIWKINkLXzpHAB9ugKE+D7VVbpygpXPYrWlx30YDjJLBqJFDqL9dVkPkcM4fz9vdDPb6+JBsOnYCvw5GIiJ43LhosRwKjM8AaIQx1Bljh3vt6C46RQAszB21CbYBeQMoIjTWlDRGr0cJ1z5wJ7HwKp0z5CxGraTv1cyRwVjfBHAmc3c2MJk7gLA1I8V//RQAAAAAAAAAAAADA1PwAfZTht4c5YiYAAAAASUVORK5CYII=) 0 0/200% 100% no-repeat;image-rendering:pixelated;animation:hlf .8s steps(1,end) infinite;filter:drop-shadow(0 0 4px rgba(255,214,90,.9));z-index:2}
+@keyframes hlf{0%{background-position:0 0}50%{background-position:100% 0}}
+.tile.astro{z-index:3}
+.tile.astro img{filter:drop-shadow(0 0 5px rgba(255,236,150,.95)) drop-shadow(0 2px 0 rgba(10,40,90,.28))}
+.hcat{position:relative;display:inline-block;width:24px;height:24px;vertical-align:middle;margin-right:4px}
+.hcat img{width:100%;height:100%;image-rendering:pixelated;display:block}
+.hcat .halo{top:-14%;left:0;width:100%}
 .astroi{width:24px;height:24px;image-rendering:pixelated;vertical-align:middle;margin-right:4px}
 .wtop i.mv::after{background:#ffe3f6;box-shadow:0 0 6px 2px #ff6fd1,0 0 14px 5px rgba(255,111,209,.55)}
 .wmid i.mv svg{stroke:#ff9be3;filter:drop-shadow(0 0 4px #ff6fd1)}
@@ -340,7 +343,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .dc.gift{background:#fff3d6}.dc.got{opacity:.5}.dc.got::after{content:"✓";position:absolute;right:3px;top:0;color:#2e9d55;font-size:14px}
 .dc.today{border-color:#ff8fb1;box-shadow:0 0 0 2px #ff8fb1}
 @media (max-height:860px){.mbtn.daily{padding:8px 12px;font-size:16px}.tagline{display:none}.u-logo{width:min(244px,22vh)}.homeavw .avw{width:min(84px,8vh);height:min(84px,8vh)}.mbtn.dress{padding:5px 14px;font-size:14px}}
-@media (max-width:420px){.goals{flex-wrap:nowrap;gap:2px 5px}.gc img,.cgi{width:30px;height:30px}.astroi{width:30px;height:30px}.goals img{height:30px}.goals b{font-size:16px}.goals b{font-size:14px}.stat.score{padding:2px 6px 3px}}
+@media (max-width:420px){.goals{flex-wrap:nowrap;gap:2px 5px}.gc img,.cgi{width:30px;height:30px}.astroi,.hcat{width:30px;height:30px}.goals img{height:30px}.goals b{font-size:16px}.goals b{font-size:14px}.stat.score{padding:2px 6px 3px}}
 @media (max-width:380px){h1{font-size:22px}.stat b{font-size:20px}.title{font-size:42px}}
 @media (max-width:340px){.slot,.shopbtn{width:46px;height:46px}.slots{gap:6px}.pill{font-size:17px;padding:0 8px}}
 @media (max-width:340px){.dock.many .slot{width:auto;height:auto}.dock.many .pill svg{display:none}.dock.many .pill{padding:0 7px;font-size:15px}.dock.many .shopbtn{width:40px;height:40px}.dock.many .slots{gap:3px}}
@@ -794,8 +797,8 @@ function setSpecial(o,sp){
   const el=o.el;el.innerHTML='';el.dataset.sp=o.s||'';
   if(o.t===-4){   // astronaut cat to be brought home: never matches, never destroyed
     o.astro=true;o.s=null;el.classList.add('astro');
-    const im=new Image();im.src=IMGS[9];im.alt='';im.draggable=false;el.appendChild(im);
-    el.insertAdjacentHTML('beforeend','<span class="ahome">▼</span>');return;
+    const im=new Image();im.src=IMGS[1];im.alt='';im.draggable=false;el.appendChild(im);
+    el.insertAdjacentHTML('beforeend','<i class="halo"></i>');return;
   }
   if(o.s==='color'){o.t=-1;el.innerHTML=RAINBOW;return;}
   const img=new Image();img.src=IMGS[CUR[o.t]];img.alt='';img.draggable=false;el.appendChild(img);
@@ -848,14 +851,14 @@ function warpTick(){   // called after every move on levels with moving warps
 async function deliverAstros(){
   let n=0;
   for(let c=0;c<N;c++){
-    const o=grid[N-1][c];
+    const o=grid[0][c];
     if(o&&o.astro){
-      grid[N-1][c]=null;n++;homeLeft=Math.max(0,homeLeft-1);
+      grid[0][c]=null;n++;homeLeft=Math.max(0,homeLeft-1);
       o.el.classList.add('qout');setTimeout(()=>o.el.remove(),330);
-      const x=(c+.5)*cell,y=(N-.5)*cell;starsFx(x,y,10,2);ringFx(x,y,'#8fe3ff',1.6,5);warpFlash(c);
+      const x=(c+.5)*cell,y=.5*cell;starsFx(x,y,12,2.2);ringFx(x,y,'#ffe08a',1.8,5);
     }
   }
-  if(n){updateHud();toast(homeLeft>0?'ส่งนักบินกลับบ้านแล้ว! เหลืออีก '+homeLeft:'ส่งนักบินกลับบ้านครบแล้ว!',1100);freeSound();}
+  if(n){updateHud();toast(homeLeft>0?'แมวนางฟ้าขึ้นสวรรค์แล้ว! เหลืออีก '+homeLeft:'ส่งแมวนางฟ้าขึ้นสวรรค์ครบแล้ว!',1100);freeSound();}
   return n;
 }
 function warpFlash(c){
@@ -899,10 +902,10 @@ function newBoard(){
       ks.slice(0,obstN).forEach(k=>makeObstacle(at(k),OBSK[rnd(level>=71?6:level>=61?5:level>=51?4:3)]));
     }
   }while(!findMove()&&++tries<30);
-  if(kind==='home'){   // the first astronauts start in the top two rows; the rest arrive later
+  if(kind==='home'){   // the first angel cats start in the bottom two rows; the rest arrive later
     const cols=[...Array(N).keys()];for(let i=N-1;i>0;i--){const j=rnd(i+1);[cols[i],cols[j]]=[cols[j],cols[i]];}
     const first=Math.min(2,homeLeft);astroLeft=homeLeft-first;astroCd=4;
-    for(let i=0;i<first;i++){const o=grid[rnd(2)][cols[i]];if(o&&!o.cage){o.t=-4;setSpecial(o,null);}}
+    for(let i=0;i<first;i++){const o=grid[N-1-rnd(2)][cols[i]];if(o&&!o.cage){o.t=-4;setSpecial(o,null);}}
   }
   if(warp)buildWarp();else{queue=[];qT=[];}
   void board.offsetHeight;
@@ -1331,7 +1334,7 @@ async function gravity(){
       if(i<objs.length){grid[r][c]=objs[i];setPos(objs[i],r,c);return;}
       const k=i-objs.length;
       const o=gdir==='down'?mk(r,c,nt(L),null,-1-k)
-        :gdir==='up'?mk(r,c,rnd(types),null,N+k)
+        :gdir==='up'?mk(r,c,nt(L),null,N+k)
         :gdir==='left'?mk(r,c,rnd(types),null,r,N+k)
         :mk(r,c,rnd(types),null,r,-1-k);
       grid[r][c]=o;pending.push([o,r,c]);
@@ -1660,7 +1663,7 @@ function updateHud(){
       });
     }else if(kind==='home'){
       g.dataset.k='h';
-      g.innerHTML='<span class="gc'+(homeLeft<=0?' done':'')+'"><img class="astroi" src="'+IMGS[9]+'" alt="">'+(homeLeft>0?'เหลือ '+homeLeft:'')+'</span>';
+      g.innerHTML='<span class="gc'+(homeLeft<=0?' done':'')+'"><span class="hcat"><img src="'+IMGS[1]+'" alt=""><i class="halo"></i></span>'+(homeLeft>0?'เหลือ '+homeLeft:'')+'</span>';
     }else{
       g.dataset.k='r';
       g.innerHTML='<span class="gc'+(rescueLeft<=0?' done':'')+'"><span class="cgi" style="background-image:url('+OBS.cage1+')"></span>'+(rescueLeft>0?'เหลือ '+rescueLeft:'')+'</span>';
@@ -1711,7 +1714,7 @@ function params(l){
     if(i>33)t=2950+Math.round((i-33)*6/50)*50;   // after level 33 the target rises only slowly (players found 4000-5000 far too hard)
     return t;};
   let target=0;for(let i=1;i<=l;i++){const v=rawT(i);target=Math.max(target,v);}
-  const p={l,types,moves:base,target,kind:k,gdir:gdirOf(l),warp:l>=101,wcols:warpCols(l)};
+  const p={l,types,moves:base,target,kind:k,gdir:k==='home'?'up':gdirOf(l),warp:l>=101&&k!=='home',wcols:warpCols(l)};
   // 121-130: two fixed warps (columns 2 and 7) plus moving ones that shift every 3 moves (every 2 from level 126)
   if(l>=121){p.wfixed=[1,6];p.wmove=l<=125?2:3;p.winterval=l<=125?3:2;}else{p.wfixed=warpCols(l);p.wmove=0;p.winterval=0;}
   if(window.__MEOW_TEST&&window.__TYPES)p.types=window.__TYPES;
@@ -1737,7 +1740,7 @@ function goalText(p){
 }
 function goalText0(p){
   if(p.kind==='collect')return 'เก็บ '+p.colors.map(([t,n])=>'แมว'+catName(t,p.l)+' '+n+' ตัว').join(' และ ');
-  if(p.kind==='home')return 'ส่งแมวนักบิน (มีดาวทอง) กลับบ้าน '+p.homeN+' ตัว ให้ตกถึงแถวล่างสุด';
+  if(p.kind==='home')return 'พาแมวนางฟ้า (มีวงแหวนทอง) ขึ้นสวรรค์ '+p.homeN+' ตัว ให้ลอยขึ้นถึงแถวบนสุด';
   if(p.kind==='rescue')return 'ช่วยแมวในกรง '+p.cages+' ตัว ด้วยการระเบิดแมวข้างกรง'+(p.locked?' (กรงล็อกกุญแจ '+p.locked+' ตัว ต้องกระทบ 2 ครั้ง)':'');
   return 'ทำให้ถึง '+fmt(p.target)+' คะแนน';
 }
@@ -1750,13 +1753,13 @@ function startLevel(l,intro){
   wopen=warp?openCols(0):Array(N).fill(false);board.classList.toggle('warp',warp);document.body.classList.toggle('warpL',warp);layout();
   newBoard();updateHud();sceneSet(l);
   musicFor(l);
-  if(intro)toast('ด่าน '+l+': '+goalText(p)+' ใน '+moves+' ตา'+(gdir!=='down'?' · แมวจะเลื่อน'+GTXT[gdir]:'')+(warp&&kind!=='home'?' · แมวในแถวล่างจะวาร์ปมาจากจุดสีฟ้าด้านบน':''),3400);
-  if(warp){
-    const key=kind==='home'?'home':wmove>0?'move':'warp';
+  if(intro)toast('ด่าน '+l+': '+goalText(p)+' ใน '+moves+' ตา'+(gdir!=='down'?' · แมวจะเลื่อน'+GTXT[gdir]:'')+(warp?' · แมวในแถวล่างจะวาร์ปมาจากจุดสีฟ้าด้านบน':''),3400);
+  if(warp||kind==='home'){
+    const key=kind==='home'?'angel':wmove>0?'move':'warp';
     const TXT={warp:'ใต้กระดานคือแมวที่จะตกลงมาถัดไป เมื่อเคลียร์แมวบนกระดาน แมวในแถวนั้นจะวาร์ปผ่านก้นหอยสีฟ้า ไปโผล่ที่จุดสีฟ้าด้านบนของคอลัมน์เดียวกัน คอลัมน์ที่ปิดอยู่ (ไม่มีก้นหอย) แมวจะตกลงมาเองเหมือนเดิม',
-      home:'ภารกิจนี้ต้องส่งแมวนักบินอวกาศกลับบ้าน! นักบินมีวงแสงทองและลูกศรชี้ลง เคลียร์แมวข้างล่างให้นักบินตกลงมาถึงแถวล่างสุด มันจะวาร์ปกลับบ้านเอง นักบินไม่โดนระเบิดทำลาย และบางตัวจะมาทางแถวคิวด้านล่าง',
+      angel:'ภารกิจนี้ต้องพาแมวนางฟ้าขึ้นสวรรค์! แมวที่มีวงแหวนทองเหนือหัวจะไม่หายไปเมื่อจับคู่ ให้เคลียร์แมวที่อยู่เหนือมัน แมวทั้งกระดานจะเลื่อนขึ้น พานางฟ้าลอยขึ้นไปจนถึงแถวบนสุด สลับตำแหน่งเพื่อย้ายนางฟ้าไปคอลัมน์ที่เคลียร์ง่ายก็ได้',
       move:'วาร์ปย้ายตำแหน่งได้! ก้นหอยสีฟ้าอยู่ที่เดิมตลอด ส่วนก้นหอยสีชมพูจะย้ายคอลัมน์ทุก '+winterval+' ตา (ก่อนย้ายแถบจะกะพริบเตือน) ดูแถวคิวก่อนเดินให้ดี'};
-    const TT={warp:'ประตูวาร์ปแมว',home:'ส่งแมวนักบินกลับบ้าน',move:'วาร์ปย้ายตำแหน่ง'};
+    const TT={warp:'ประตูวาร์ปแมว',angel:'พาแมวนางฟ้าขึ้นสวรรค์',move:'วาร์ปย้ายตำแหน่ง'};
     let seen=0;try{seen=+localStorage.getItem('meow-seen-'+key);}catch(e){}
     if(!seen)setTimeout(()=>{if(level!==l||ended)return;showCard({img:1,title:TT[key],stars:null,text:TXT[key],buttons:[{t:'เข้าใจแล้ว',fn:()=>{hideCard();try{localStorage.setItem('meow-seen-'+key,'1');}catch(e){}}}]});},1200);
   }
