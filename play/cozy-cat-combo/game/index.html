@@ -909,10 +909,10 @@ let splitCss=false;
 function splitOv(){
   if(gdir!=='split')return;
   if(!splitCss){splitCss=true;const st=document.createElement('style');
-    st.textContent='.splitov{position:absolute;left:0;top:0;width:calc(var(--cell)*8);height:calc(var(--cell)*8);z-index:6;pointer-events:none}.splitov svg{width:100%;height:100%;overflow:visible}.splitov .a{fill:none;stroke:#fff;stroke-width:.14;stroke-linecap:round;stroke-linejoin:round;opacity:.7;filter:drop-shadow(0 0 .08px rgba(20,60,120,.9))}.splitov .d{animation:spD 1.6s ease-in-out infinite}.splitov .u{animation:spU 1.6s ease-in-out infinite}.splitov .m{stroke:#fff;stroke-width:.07;opacity:.75;stroke-dasharray:.25 .2}@keyframes spD{0%,100%{transform:translateY(-.18px)}50%{transform:translateY(.18px)}}@keyframes spU{0%,100%{transform:translateY(.18px)}50%{transform:translateY(-.18px)}}';
+    st.textContent='.splitov{position:absolute;left:0;top:0;width:calc(var(--cell)*8);height:calc(var(--cell)*8);z-index:6;pointer-events:none}.splitov svg{width:100%;height:100%;overflow:visible}.splitov .a{fill:none;stroke:#fff;stroke-width:.14;stroke-linecap:round;stroke-linejoin:round;opacity:.7;filter:drop-shadow(0 0 .08px rgba(20,60,120,.9))}.splitov .d{animation:spD 1.6s ease-in-out infinite}.splitov .u{animation:spU 1.6s ease-in-out infinite}.splitov .m{stroke:#fff;stroke-width:.07;opacity:.75;stroke-dasharray:.25 .2}@keyframes spF{0%,78%{opacity:1}100%{opacity:0;visibility:hidden}}.splitov .arr{animation:spF 3s linear forwards}@keyframes spD{0%,100%{transform:translateY(-.18px)}50%{transform:translateY(.18px)}}@keyframes spU{0%,100%{transform:translateY(.18px)}50%{transform:translateY(-.18px)}}';
     document.head.appendChild(st);}
   const d=document.createElement('div');d.className='splitov';
-  d.innerHTML='<svg viewBox="0 0 8 8"><line class="m" x1="4" y1=".1" x2="4" y2="7.9"/></svg>';
+  d.innerHTML='<svg viewBox="0 0 8 8"><line class="m" x1="4" y1=".1" x2="4" y2="7.9"/><g class="arr"><g class="a d"><path d="M2 2.9V5.3M1.35 4.65L2 5.3L2.65 4.65"/></g><g class="a u"><path d="M6 5.1V2.7M5.35 3.35L6 2.7L6.65 3.35"/></g></g></svg>';
   board.appendChild(d);
 }
 function newBoard(){
