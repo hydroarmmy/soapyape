@@ -905,13 +905,14 @@ function buildWarp(){
   board.insertAdjacentHTML('afterbegin','<div class="wfield"></div><div class="wtop">'+cols(c=>'<i class="'+warpCls(c,wopen[c])+'"></i>')+'</div><div class="wmid">'+cols(c=>'<i class="'+warpCls(c,wopen[c])+'">'+(wopen[c]?SWIRL:'')+'</i>')+'</div><div class="wqrow"></div>');
   for(let c=0;c<N;c++)if(wopen[c]){qT[c]=nextType();queue[c]=qMake(c);}
 }
-let splitCss=false;
+let splitCss=false,splitWait=false;
+function splitRelease(){splitWait=false;const o=board.querySelector('.splitov');if(o)o.classList.add('go');}   // arrows run ~3s after the intro text is gone
 function splitOv(){
   if(gdir!=='split')return;
   if(!splitCss){splitCss=true;const st=document.createElement('style');
-    st.textContent='.splitov{position:absolute;left:0;top:0;width:calc(var(--cell)*8);height:calc(var(--cell)*8);z-index:6;pointer-events:none}.splitov svg{width:100%;height:100%;overflow:visible}.splitov .a{fill:none;stroke:#fff;stroke-width:.14;stroke-linecap:round;stroke-linejoin:round;opacity:.7;filter:drop-shadow(0 0 .08px rgba(20,60,120,.9))}.splitov .d{animation:spD 1.6s ease-in-out infinite}.splitov .u{animation:spU 1.6s ease-in-out infinite}.splitov .m{stroke:#fff;stroke-width:.07;opacity:.75;stroke-dasharray:.25 .2}@keyframes spF{0%,78%{opacity:1}100%{opacity:0;visibility:hidden}}.splitov .arr{animation:spF 3s linear forwards}@keyframes spD{0%,100%{transform:translateY(-.18px)}50%{transform:translateY(.18px)}}@keyframes spU{0%,100%{transform:translateY(.18px)}50%{transform:translateY(-.18px)}}';
+    st.textContent='.splitov{position:absolute;left:0;top:0;width:calc(var(--cell)*8);height:calc(var(--cell)*8);z-index:6;pointer-events:none}.splitov svg{width:100%;height:100%;overflow:visible}.splitov .a{fill:none;stroke:#fff;stroke-width:.14;stroke-linecap:round;stroke-linejoin:round;opacity:.7;filter:drop-shadow(0 0 .08px rgba(20,60,120,.9))}.splitov .d{animation:spD 1.6s ease-in-out infinite}.splitov .u{animation:spU 1.6s ease-in-out infinite}.splitov .m{stroke:#fff;stroke-width:.07;opacity:.75;stroke-dasharray:.25 .2}@keyframes spF{0%,78%{opacity:1}100%{opacity:0;visibility:hidden}}.splitov .arr{opacity:0}.splitov.go .arr{animation:spF 3s linear forwards}@keyframes spD{0%,100%{transform:translateY(-.18px)}50%{transform:translateY(.18px)}}@keyframes spU{0%,100%{transform:translateY(.18px)}50%{transform:translateY(-.18px)}}';
     document.head.appendChild(st);}
-  const d=document.createElement('div');d.className='splitov';
+  const d=document.createElement('div');d.className='splitov'+(splitWait?'':' go');
   d.innerHTML='<svg viewBox="0 0 8 8"><line class="m" x1="4" y1=".1" x2="4" y2="7.9"/><g class="arr"><g class="a d"><path d="M2 2.9V5.3M1.35 4.65L2 5.3L2.65 4.65"/></g><g class="a u"><path d="M6 5.1V2.7M5.35 3.35L6 2.7L6.65 3.35"/></g></g></svg>';
   board.appendChild(d);
 }
@@ -1812,9 +1813,14 @@ function startLevel(l,intro){
   hideCard();clearHint();unselect();cancelAim();
   warp=!!p.warp;wfixed=p.wfixed||[];wmove=p.wmove||0;winterval=p.winterval||0;wshift=0;wmoved=0;homeLeft=p.homeN||0;astroLeft=0;astroCd=4;
   wopen=warp?openCols(0):Array(N).fill(false);board.classList.toggle('warp',warp);document.body.classList.toggle('warpL',warp);layout();
-  newBoard();updateHud();sceneSet(l);
+  splitWait=gdir==='split';newBoard();updateHud();sceneSet(l);
+  const toastEnd=Date.now()+(intro?3400:0);
+  const relArrows=()=>{if(!splitWait)return;setTimeout(()=>{if(level===l)splitRelease();},Math.max(150,toastEnd-Date.now()));};
+  let cardUp=false;
+  if(splitWait)setTimeout(()=>{if(level===l)splitRelease();},60000);
   musicFor(l);
   if(intro)toast('ด่าน '+l+': '+goalText(p)+' ใน '+moves+' ตา'+(gdir==='split'?' · ซ้ายตกลง ขวาลอยขึ้น':gdir!=='down'?' · แมวจะเลื่อน'+GTXT[gdir]:'')+(warp?' · แมวในแถวล่างจะวาร์ปมาจากจุดสีฟ้าด้านบน':''),3400);
+  if(!(warp||kind==='home'||gdir==='split'))relArrows();
   if(warp||kind==='home'||gdir==='split'){
     const key=kind==='home'?'angel':gdir==='split'?'split':wmove>0?'move':'warp';
     const TXT={warp:'ใต้กระดานคือแมวที่จะตกลงมาถัดไป เมื่อเคลียร์แมวบนกระดาน แมวในแถวนั้นจะวาร์ปผ่านก้นหอยสีฟ้า ไปโผล่ที่จุดสีฟ้าด้านบนของคอลัมน์เดียวกัน คอลัมน์ที่ปิดอยู่ (ไม่มีก้นหอย) แมวจะตกลงมาเองเหมือนเดิม',
@@ -1823,7 +1829,8 @@ function startLevel(l,intro){
     TXT.split='วิหารใต้น้ำมีกระแสน้ำสองทิศ! แมว 4 แถวทางซ้ายจะตกลงล่าง ส่วน 4 แถวทางขวาจะลอยขึ้นบน ตามลูกศรสีขาวบนกระดาน วางแผนดูให้ดี เพราะแมวสองฝั่งจะเลื่อนไปคนละทาง';
     const TT={split:'กระแสน้ำสองทิศ',warp:'ประตูวาร์ปแมว',angel:'พาแมวนางฟ้าขึ้นสวรรค์',move:'วาร์ปย้ายตำแหน่ง'};
     let seen=0;try{seen=+localStorage.getItem('meow-seen-'+key);}catch(e){}
-    if(!seen)setTimeout(()=>{if(level!==l||ended)return;showCard({img:1,title:TT[key],stars:null,text:TXT[key],buttons:[{t:'เข้าใจแล้ว',fn:()=>{hideCard();try{localStorage.setItem('meow-seen-'+key,'1');}catch(e){}}}]});},1200);
+    if(!seen)setTimeout(()=>{if(level!==l||ended)return;showCard({img:1,title:TT[key],stars:null,text:TXT[key],buttons:[{t:'เข้าใจแล้ว',fn:()=>{hideCard();try{localStorage.setItem('meow-seen-'+key,'1');}catch(e){}relArrows();}}]});},1200);
+    else relArrows();
   }
   setTimeout(async()=>{
     // matches already on the fresh board (e.g. 2x2 blocks) clear right away, for free
