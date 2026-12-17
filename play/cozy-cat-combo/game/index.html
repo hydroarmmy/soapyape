@@ -903,7 +903,7 @@ function newBoard(){
       ks.slice(0,rescueLeft).forEach((k,i)=>makeCage(at(k),i<Math.min(lockedN,rescueLeft)?2:1));
     }
     if(obstN>0){
-      const ks=[];for(let i=0;i<N*N;i++)if(!at(i).cage)ks.push(i);
+      const ks=[];for(let i=(kind==='home'?2*N:0);i<N*N;i++)if(!at(i).cage)ks.push(i);   // angel levels: keep the top two rows free of obstacles so the goal row can always be reached
       for(let i=ks.length-1;i>0;i--){const j=rnd(i+1);[ks[i],ks[j]]=[ks[j],ks[i]];}
       ks.slice(0,obstN).forEach(k=>makeObstacle(at(k),OBSK[rnd(level>=71?6:level>=61?5:level>=51?4:3)]));
     }
