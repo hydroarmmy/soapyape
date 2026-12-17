@@ -587,7 +587,7 @@ function loadSave(){
   let hat0=ownedOk(s.hat)&&HATS[s.hat].slot==='h'?s.hat:0,acc0=ownedOk(s.acc)&&HATS[s.acc].slot==='a'?s.acc:0;
   if(!hat0&&ownedOk(s.acc)&&HATS[s.acc].slot==='h')hat0=s.acc;   // item moved between slots
   if(!acc0&&ownedOk(s.hat)&&HATS[s.hat].slot==='a')acc0=s.hat;
-  return {acc_v2:1,lvl:Math.max(1,s.lvl|0),fish:Math.max(0,s.fish|0),bag,slots:n,stars,ads:s.ads&&typeof s.ads==='object'?s.ads:{},daily:s.daily&&typeof s.daily==='object'?{n:Math.max(0,s.daily.n|0),last:String(s.daily.last||'')}:{n:0,last:''},
+  return {bestCombo:Math.max(0,Math.min(30,s.bestCombo|0)),acc_v2:1,lvl:Math.max(1,s.lvl|0),fish:Math.max(0,s.fish|0),bag,slots:n,stars,ads:s.ads&&typeof s.ads==='object'?s.ads:{},daily:s.daily&&typeof s.daily==='object'?{n:Math.max(0,s.daily.n|0),last:String(s.daily.last||'')}:{n:0,last:''},
     hats:hs,hat:hat0,acc:acc0,
     set:{mvol:st.mvol!=null?Math.max(0,Math.min(100,st.mvol|0)):(st.music===false?0:60),fvol:st.fvol!=null?Math.max(0,Math.min(100,st.fvol|0)):(st.sound===false?0:80),vib:st.vib!==false,hint:st.hint!==false}};
 }
@@ -610,12 +610,12 @@ const LB=(function(){
     put(IK,pid);
   }
   const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const mine=()=>{let st=0;for(const k in P.stars)st+=(P.stars[k]|0);const lvl=Math.min(LEVELS,Math.max(1,P.lvl));return {level:lvl,stars:Math.min(st,lvl*3)};};
+  const mine=()=>{let st=0;for(const k in P.stars)st+=(P.stars[k]|0);const lvl=Math.min(LEVELS,Math.max(1,P.lvl));return {level:lvl,stars:Math.min(st,lvl*3),combo:P.bestCombo|0};};
   const ERR={not_configured:'ระบบอันดับยังไม่เปิดใช้งาน',name_not_allowed:'ชื่อนี้ใช้ไม่ได้ ลองชื่ออื่นนะ',bad_name:'กรอกชื่อก่อนนะ',slow_down:'ส่งบ่อยเกินไป รอสักครู่แล้วลองใหม่',network:'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง'};
   const st=document.createElement('style');
   st.textContent='.lbl{list-style:none;margin:6px 0;padding:0;max-height:42vh;overflow:auto;display:grid;gap:5px;text-align:left}'+
     '.lbl li{display:grid;grid-template-columns:26px 28px 1fr auto;gap:8px;align-items:center;background:#fff;border:2px solid var(--paper-edge);border-radius:12px;padding:6px 10px;font-size:15px}'+
-    '.lbl li.me{background:#fff2c9}.lbl li b img.md{height:26px;width:auto;display:block;image-rendering:pixelated}.lbl b{font-variant-numeric:tabular-nums}.lbl .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
+    '.lbtabs{display:flex;gap:6px;margin:6px 0}.lbtab{flex:1;font:inherit;font-size:14px;font-weight:700;padding:7px 4px;border-radius:10px;border:2px solid var(--paper-edge);background:#fff;color:inherit;cursor:pointer}.lbtab.on{background:#ffd84a}.lbl li.me{background:#fff2c9}.lbl li b img.md{height:26px;width:auto;display:block;image-rendering:pixelated}.lbl b{font-variant-numeric:tabular-nums}.lbl .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
     '.lbl .sc{font-size:13px;opacity:.85;white-space:nowrap}.lbname{width:100%;font:inherit;font-size:18px;padding:10px 12px;border-radius:14px;border:2px solid var(--paper-edge);margin:8px 0;text-align:center}'+
     '.lbmsg{min-height:20px;margin:4px 0;font-size:14px}.avw{position:relative;display:inline-block;line-height:0}.avw img{width:100%;height:100%;image-rendering:pixelated;display:block}.avw .hat{position:absolute;left:-50%;bottom:0;top:auto;width:200%;height:300%;max-width:none;pointer-events:none}.avw .acc{position:absolute;left:-50%;bottom:0;top:auto;width:200%;height:200%;max-width:none;pointer-events:none}.lbav{width:28px;height:28px}.pl .avw{width:30px;height:30px}.selfpl .avw{width:42px;height:42px}'+
     '.avpick{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;width:100%}.avb{border:2px solid var(--paper-edge);background:#fff;border-radius:12px;padding:3px;cursor:pointer;line-height:0}.avb img{width:100%;image-rendering:pixelated}.avb.on{border-color:var(--accent);background:#fff2c9;box-shadow:0 0 0 2px var(--accent)}'+
@@ -627,13 +627,24 @@ const LB=(function(){
   function tellParent(){try{if(window.parent&&window.parent!==window)window.parent.postMessage({type:'lb-refresh'},location.origin);}catch(e){}}
   function send(nm,av){
     const m=mine();if(av==null)av=avatar();
-    return fetch('/api/scores',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:pid,name:nm,level:m.level,stars:m.stars,avatar:av,hat:HC()})})
-      .then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>{if(!ok)throw j;lastSent=nm+'|'+m.level+'|'+m.stars+'|'+av+'|'+HC();playersAt=0;tellParent();return j;});
+    return fetch('/api/scores',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:pid,name:nm,level:m.level,stars:m.stars,combo:m.combo,avatar:av,hat:HC()})})
+      .then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>{if(!ok)throw j;lastSent=nm+'|'+m.level+'|'+m.stars+'|'+m.combo+'|'+av+'|'+HC();playersAt=0;tellParent();celebrate(j);return j;});
+  }
+  // #1 on a board after improving it -> "World New Record!"
+  function celebrate(j){
+    try{
+      const u=j&&j.up,me=j&&j.me;if(!u||!me)return;
+      const w=[];
+      if(u.combo&&me.rankCombo===1&&me.combo>=3)w.push('คอมโบสูงสุดในโลก ×'+me.combo);
+      if(u.stars&&me.rankStars===1&&me.stars>=6)w.push('เก็บดาวรวมมากที่สุด ★'+me.stars);
+      if(u.level&&me.rank===1&&me.level>=3)w.push('ไปไกลสุดในโลก ด่าน '+me.level);
+      if(w.length)setTimeout(()=>worldRecord(w[0]),900);
+    }catch(e){}
   }
   // silent background sync after the player has set a name
   function sync(){
     if(!on||!name())return;
-    const m=mine();if(lastSent===name()+'|'+m.level+'|'+m.stars+'|'+avatar()+'|'+HC())return;
+    const m=mine();if(lastSent===name()+'|'+m.level+'|'+m.stars+'|'+m.combo+'|'+avatar()+'|'+HC())return;
     send(name()).catch(()=>{});
   }
   function nameForm(opts){
@@ -657,18 +668,25 @@ const LB=(function(){
       },...pick,skip:()=>{if(first)put(SK,'1');closeModal();if(opts.done)opts.done();}});
     setTimeout(()=>{const i=document.getElementById('lbName');if(i)i.focus({preventScroll:true});},50);
   }
-  function list(d){
-    const rows=(d.top||[]).map((r,i)=>'<li'+(r.mine?' class="me"':'')+'><b>'+(i<3?'<img class="md" src="'+MEDALS[i]+'" alt="'+(i+1)+'">':(i+1))+'</b>'+avHTML(r.avatar,r.hat,'lbav')+'<span class="nm">'+esc(r.name)+'</span><span class="sc">ด่าน '+r.level+'</span></li>').join('');
-    openModal('<h2>อันดับผู้เล่น</h2><p class="minfo2">จัดอันดับจากด่านที่เล่นถึง ถ้าเท่ากันดูจากดาวรวม</p>'+
-      (rows?'<ul class="lbl">'+rows+'</ul>':'<p class="minfo2">ยังไม่มีใครบนตารางอันดับ เป็นคนแรกเลย!</p>')+
-      (d.me?'<p class="minfo2">อันดับของคุณ: #'+d.me.rank+' · '+esc(d.me.name)+' · ด่าน '+d.me.level+'</p>':'')+
-      '<div class="btns"><button type="button" class="btn" data-act="name">'+(name()?'เปลี่ยนชื่อ / แมว':'ตั้งชื่อและเลือกแมว')+'</button><button type="button" class="btn ghost" data-act="close">ปิด</button></div>',
-      {name:()=>nameForm({done:()=>open()}),close:closeModal});
+  function list(d,board){
+    board=board||'level';
+    const key={level:'level',stars:'stars',combo:'combo'}[board];
+    const txt=r=>board==='stars'?'★ '+r.stars:board==='combo'?'คอมโบ ×'+r.combo:'ด่าน '+r.level;
+    const rows=(d.top||[]).map((r,i)=>'<li'+(r.mine?' class="me"':'')+'><b>'+(i<3?'<img class="md" src="'+MEDALS[i]+'" alt="'+(i+1)+'">':(i+1))+'</b>'+avHTML(r.avatar,r.hat,'lbav')+'<span class="nm">'+esc(r.name)+'</span><span class="sc">'+txt(r)+'</span></li>').join('');
+    const me=d.me,rk=me?(board==='stars'?me.rankStars:board==='combo'?me.rankCombo:me.rank):null;
+    const tabs=[['level','ด่านไกลสุด'],['stars','ดาวรวม'],['combo','คอมโบ']].map(t=>'<button type="button" class="lbtab'+(t[0]===board?' on':'')+'" data-act="tab_'+t[0]+'">'+t[1]+'</button>').join('');
+    const act={name:()=>nameForm({done:()=>open(board)}),close:closeModal};
+    ['level','stars','combo'].forEach(k=>{act['tab_'+k]=()=>open(k);});
+    openModal('<h2>อันดับผู้เล่น</h2><div class="lbtabs">'+tabs+'</div>'+
+      (rows?'<ul class="lbl">'+rows+'</ul>':'<p class="minfo2">ยังไม่มีใครบนตารางนี้ เป็นคนแรกเลย!</p>')+
+      (me&&rk?'<p class="minfo2">อันดับของคุณ: #'+rk+' · '+esc(me.name)+' · '+(board==='stars'?'★ '+me.stars:board==='combo'?'คอมโบ ×'+me.combo:'ด่าน '+me.level)+'</p>':'')+
+      '<div class="btns"><button type="button" class="btn" data-act="name">'+(name()?'เปลี่ยนชื่อ / แมว':'ตั้งชื่อและเลือกแมว')+'</button><button type="button" class="btn ghost" data-act="close">ปิด</button></div>',act);
   }
-  function open(){
+  function open(board){
+    board=typeof board==='string'?board:'level';
     openModal('<h2>อันดับผู้เล่น</h2><p class="minfo2">กำลังโหลด...</p><div class="btns"><button type="button" class="btn ghost" data-act="close">ปิด</button></div>',{close:closeModal});
-    fetch('/api/scores?id='+encodeURIComponent(pid),{cache:'no-store'}).then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>{
-      if(!ok)throw j;list(j);
+    fetch('/api/scores?id='+encodeURIComponent(pid)+'&board='+board,{cache:'no-store'}).then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>{
+      if(!ok)throw j;list(j,board);
     }).catch(e=>{
       openModal('<h2>อันดับผู้เล่น</h2><p class="minfo2">'+(ERR[e&&e.error]||ERR.network)+'</p><div class="btns"><button type="button" class="btn ghost" data-act="close">ปิด</button></div>',{close:closeModal});
     });
@@ -690,11 +708,11 @@ const LB=(function(){
   if(on){
     const b=document.createElement('button');b.type='button';b.className='mbtn';b.id='mRank';b.textContent='อันดับผู้เล่น';
     const ref=document.getElementById('mSet');if(ref&&ref.parentNode)ref.parentNode.insertBefore(b,ref);
-    b.addEventListener('click',()=>open());
+    b.addEventListener('click',()=>open('level'));
     setTimeout(sync,1500);
   }
   const setAvatar=k=>{put(AK,String(k));playersAt=0;};
-  return {on,open,sync,gate,players,avatar,name,setAvatar};
+  return {on,open,sync,gate,players,avatar,name,setAvatar,celebrate};
 })();
 
 /* ---------- sound ---------- */
@@ -1350,6 +1368,7 @@ async function gravity(){
   if(pending.length){void board.offsetHeight;pending.forEach(([o,r,c])=>setPos(o,r,c));}
   await sleep(330);
 }
+let lastChain=0;
 async function resolve(forced,prefer,label){
   let chain=0,first=true;
   while(true){
@@ -1361,7 +1380,7 @@ async function resolve(forced,prefer,label){
       const s=groupSpecial(g,prefer);if(s)spawns.push(s);
     }
     prefer=null;
-    if(!set.size)break;
+    if(!set.size){lastChain=chain;break;}
     for(const s of spawns){const o=at(s.pos);if(o&&!o.s){s.ok=true;set.delete(s.pos);}}
     fxEvents=[];
     const bonus=expand(set);
@@ -1507,6 +1526,26 @@ function forcedFor(r1,c1,r2,c2){
   }
   return null;
 }
+let wrecCss=false;
+function worldRecord(what){
+  if(!wrecCss){wrecCss=true;const st=document.createElement('style');st.textContent=".wrec{position:fixed;left:0;right:0;top:30%;z-index:60;text-align:center;pointer-events:none;animation:wrecIn 3.6s ease both}.wrec b{display:block;font-family:'Pixelify Sans','Noto Sans Thai',monospace;font-size:clamp(34px,11vw,64px);line-height:1.05;color:#ffd84a;-webkit-text-stroke:2px #5b3417;text-shadow:0 4px 0 #5b3417,0 0 22px rgba(255,200,60,.9)}.wrec small{display:inline-block;margin-top:10px;background:#fff8e7;border:3px solid #5b3417;border-radius:10px;padding:4px 14px;font-size:clamp(15px,4.4vw,20px);font-weight:700;color:#5b3417}@keyframes wrecIn{0%{opacity:0;transform:scale(.3)}12%{opacity:1;transform:scale(1.15)}20%{transform:scale(1)}85%{opacity:1}100%{opacity:0;transform:translateY(-20px)}}";document.head.appendChild(st);}
+  document.querySelectorAll('.wrec').forEach(e=>e.remove());
+  const d=document.createElement('div');d.className='wrec';
+  d.innerHTML='<b>WORLD<br>NEW RECORD!</b><small>'+what+'</small>';
+  document.body.appendChild(d);
+  try{fireworks(7);confettiFx();}catch(e){}
+  try{arp([523,659,784,1047],.12,'triangle',.07);}catch(e){}
+  setTimeout(()=>d.remove(),3600);
+}
+function noteCombo(n){
+  if(!(n>=2))return;
+  n=Math.min(30,n);
+  if(n<=(P.bestCombo|0))return;
+  const first=!(P.bestCombo>0);
+  P.bestCombo=n;persist();
+  if(!first)setTimeout(()=>toast('สถิติใหม่ของคุณ! คอมโบ ×'+n,1800),600);
+  LB.sync();
+}
 async function trySwap(r1,c1,r2,c2){
   if(busy||ended)return;
   if(grid[r1][c1].cage||grid[r2][c2].cage){badSound();[grid[r1][c1],grid[r2][c2]].forEach(o=>{o.el.classList.add('shake');setTimeout(()=>o.el.classList.remove('shake'),320);});return;}
@@ -1524,7 +1563,9 @@ async function trySwap(r1,c1,r2,c2){
     busy=false;armHint();return;
   }
   moves--;updateHud();
+  lastChain=0;
   await resolve(forced,[K(r1,c1),K(r2,c2)],combo&&combo.name);
+  noteCombo(lastChain);
   warpTick();
   await afterMove();
 }
@@ -2635,7 +2676,7 @@ $('byeBack').addEventListener('click',()=>{clearTimeout(S_BYE);show('home');});
 $('fin').addEventListener('click',finishLevel);
 $('restart').addEventListener('click',()=>{if(!busy||ended)startLevel(level,true);});
 
-if(window.__MEOW_TEST)window.__MEOW={openDress:()=>openDress(),get qT(){return qT;},get homeLeft(){return homeLeft;},get astroLeft(){return astroLeft;},get wopen(){return wopen;},testAstro:(r,c)=>{const o=grid[r][c];o.t=-4;setSpecial(o,null);},params,showAd,testSp:(k,s)=>{setSpecial(at(k),s);},testFin:()=>{reached=true;return finishLevel();},praise,fireworks,playEvt,debrisFx,shake,openDaily,get grid(){return grid;},get score(){return score;},get needOf(){return need;},get moves(){return moves;},get busy(){return busy;},get ended(){return ended;},findMove,trySwap,lose,setMoves:v=>{moves=v;updateHud();},startLevel,finishLevel,showAd,adReward,adMoves,adLeft,buySlot,goalText,gdirOf,kindOf,findGroups,setSpecial,N,P,useItem,giveReward,buy,onSlot,openShop,borderKeys,ballPath,ITEMS,get level(){return level;},show,renderMap,openLevel,openSettings,openGuide,openDress,sceneCheer,addItem,offerFull,renderDock,canAdd,openExit,playLevel,leaveGame,LEVELS,params};
+if(window.__MEOW_TEST)window.__MEOW={noteCombo,worldRecord,get bestCombo(){return P.bestCombo;},lbCelebrate:j=>LB.celebrate&&LB.celebrate(j),lbOpen:b=>LB.open(b),openDress:()=>openDress(),get qT(){return qT;},get homeLeft(){return homeLeft;},get astroLeft(){return astroLeft;},get wopen(){return wopen;},testAstro:(r,c)=>{const o=grid[r][c];o.t=-4;setSpecial(o,null);},params,showAd,testSp:(k,s)=>{setSpecial(at(k),s);},testFin:()=>{reached=true;return finishLevel();},praise,fireworks,playEvt,debrisFx,shake,openDaily,get grid(){return grid;},get score(){return score;},get needOf(){return need;},get moves(){return moves;},get busy(){return busy;},get ended(){return ended;},findMove,trySwap,lose,setMoves:v=>{moves=v;updateHud();},startLevel,finishLevel,showAd,adReward,adMoves,adLeft,buySlot,goalText,gdirOf,kindOf,findGroups,setSpecial,N,P,useItem,giveReward,buy,onSlot,openShop,borderKeys,ballPath,ITEMS,get level(){return level;},show,renderMap,openLevel,openSettings,openGuide,openDress,sceneCheer,addItem,offerFull,renderDock,canAdd,openExit,playLevel,leaveGame,LEVELS,params};
 
 show('home');
 })();

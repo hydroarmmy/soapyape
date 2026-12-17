@@ -39,6 +39,8 @@ async function ensure(db, cfg) {
   if (cfg.avatars && !avatarReady[t]) {
     try { await db.prepare(`ALTER TABLE ${t} ADD COLUMN avatar INTEGER NOT NULL DEFAULT 0`).run(); } catch (e) { /* already there */ }
     try { await db.prepare(`ALTER TABLE ${t} ADD COLUMN hat INTEGER NOT NULL DEFAULT 0`).run(); } catch (e) { /* already there */ }
+    // best combo (match rounds chained by one swap) for the combo leaderboard
+    try { await db.prepare(`ALTER TABLE ${t} ADD COLUMN combo INTEGER NOT NULL DEFAULT 0`).run(); } catch (e) { /* already there */ }
     avatarReady[t] = true;
   }
 }
@@ -59,9 +61,29 @@ async function rankOf(db, cfg, row) {
   return (r ? r.c : 0) + 1;
 }
 
-function meOf(cfg, row, rank) {
-  const o = { name: row.name, level: row.level, [cfg.tie]: row[cfg.tie], rank };
-  if (cfg.avatars) { o.avatar = row.avatar | 0; o.hat = row.hat | 0; }
+const MAX_COMBO = 30;
+
+// ranks on the three boards (level, stars, combo); stars/combo only exist for the cat game
+async function ranksOf(db, cfg, row) {
+  const rank = await rankOf(db, cfg, row);
+  if (!cfg.avatars) return { rank };
+  const t = cfg.table;
+  const rs = await db
+    .prepare(`SELECT COUNT(*) AS c FROM ${t} WHERE stars > ?1 OR (stars = ?1 AND level > ?2) OR (stars = ?1 AND level = ?2 AND updated < ?3)`)
+    .bind(row.stars, row.level, row.updated).first();
+  const out = { rank, rankStars: (rs ? rs.c : 0) + 1, rankCombo: null };
+  if ((row.combo | 0) > 0) {
+    const rc = await db
+      .prepare(`SELECT COUNT(*) AS c FROM ${t} WHERE combo > ?1 OR (combo = ?1 AND level > ?2) OR (combo = ?1 AND level = ?2 AND updated < ?3)`)
+      .bind(row.combo, row.level, row.updated).first();
+    out.rankCombo = (rc ? rc.c : 0) + 1;
+  }
+  return out;
+}
+
+function meOf(cfg, row, ranks) {
+  const o = { name: row.name, level: row.level, [cfg.tie]: row[cfg.tie], rank: ranks.rank };
+  if (cfg.avatars) { o.avatar = row.avatar | 0; o.hat = row.hat | 0; o.combo = row.combo | 0; o.rankStars = ranks.rankStars; o.rankCombo = ranks.rankCombo; }
   return o;
 }
 
@@ -74,18 +96,23 @@ export async function onRequestGet({ request, env }) {
     const url = new URL(request.url);
     const id = (url.searchParams.get('id') || '').slice(0, 64);
     const { table: t, tie } = cfg;
-    const av = cfg.avatars ? ', avatar, hat' : '';
+    const av = cfg.avatars ? ', avatar, hat, combo' : '';
+    const board = cfg.avatars ? (url.searchParams.get('board') || 'level') : 'level';
+    let where = '';
+    let order = `level DESC, ${tie} DESC, updated ASC`;
+    if (board === 'stars') { where = 'WHERE stars > 0'; order = 'stars DESC, level DESC, updated ASC'; }
+    else if (board === 'combo') { where = 'WHERE combo > 0'; order = 'combo DESC, level DESC, updated ASC'; }
     const { results: raw } = await env.DB
-      .prepare(`SELECT id, name, level, ${tie}${av} FROM ${t} ORDER BY level DESC, ${tie} DESC, updated ASC LIMIT 30`)
+      .prepare(`SELECT id, name, level, ${tie}${av} FROM ${t} ${where} ORDER BY ${order} LIMIT 30`)
       .all();
     // never expose player ids: only flag the caller's own row
     const results = (raw || []).map(({ id: rid, ...rest }) => (rid === id ? { ...rest, mine: true } : rest));
     let me = null;
     if (/^[A-Za-z0-9_-]{8,64}$/.test(id)) {
       const row = await env.DB.prepare(`SELECT name, level, ${tie}, updated${av} FROM ${t} WHERE id = ?1`).bind(id).first();
-      if (row) me = meOf(cfg, row, await rankOf(env.DB, cfg, row));
+      if (row) me = meOf(cfg, row, await ranksOf(env.DB, cfg, row));
     }
-    return json({ top: results || [], me });
+    return json({ top: results || [], me, board });
   } catch (e) {
     return json({ error: 'server' }, 500);
   }
@@ -108,6 +135,8 @@ export async function onRequestPost({ request, env }) {
   const tieVal = Number(body[tie]);
   const name = cleanName(body.name);
   const hat = cfg.hats ? Math.max(0, Math.min(cfg.hats - 1, Number.isInteger(Number(body.hat)) ? Number(body.hat) : 0)) : 0;
+  const comboRaw = Number(body.combo);
+  const combo = cfg.avatars && Number.isInteger(comboRaw) ? Math.max(0, Math.min(MAX_COMBO, comboRaw)) : 0;
   const avatar = cfg.avatars ? Math.max(0, Math.min(cfg.avatars - 1, Number.isInteger(Number(body.avatar)) ? Number(body.avatar) : 0)) : 0;
 
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(id)) return json({ error: 'bad_id' }, 400);
@@ -129,11 +158,14 @@ export async function onRequestPost({ request, env }) {
       env.DB.prepare('DELETE FROM ratelimit WHERE t < ?1').bind(now - 3600),
     ]);
 
-    const old = await env.DB.prepare(`SELECT level, ${tie}, updated FROM ${t} WHERE id = ?1`).bind(id).first();
+    const old = await env.DB.prepare(`SELECT level, ${tie}, updated${cfg.avatars ? ', combo' : ''} FROM ${t} WHERE id = ?1`).bind(id).first();
+    const up = { level: false, stars: false, combo: false };
     if (!old) {
+      up.level = up.stars = true;
+      up.combo = combo > 0;
       if (cfg.avatars) {
-        await env.DB.prepare(`INSERT INTO ${t} (id, name, level, ${tie}, updated, avatar, hat) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`)
-          .bind(id, name, level, tieVal, now, avatar, hat).run();
+        await env.DB.prepare(`INSERT INTO ${t} (id, name, level, ${tie}, updated, avatar, hat, combo) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`)
+          .bind(id, name, level, tieVal, now, avatar, hat, combo).run();
       } else {
         await env.DB.prepare(`INSERT INTO ${t} (id, name, level, ${tie}, updated) VALUES (?1, ?2, ?3, ?4, ?5)`)
           .bind(id, name, level, tieVal, now).run();
@@ -141,15 +173,23 @@ export async function onRequestPost({ request, env }) {
     } else {
       const better = level > old.level || (level === old.level && tieVal > old[tie]);
       if (better) {
+        up.level = level > old.level;
+        up.stars = tieVal > old[tie];
         await env.DB.prepare(`UPDATE ${t} SET name = ?2, level = ?3, ${tie} = ?4, updated = ?5 WHERE id = ?1`)
           .bind(id, name, level, tieVal, now).run();
       } else {
         await env.DB.prepare(`UPDATE ${t} SET name = ?2 WHERE id = ?1`).bind(id, name).run();
       }
-      if (cfg.avatars) await env.DB.prepare(`UPDATE ${t} SET avatar = ?2, hat = ?3 WHERE id = ?1`).bind(id, avatar, hat).run();
+      if (cfg.avatars) {
+        await env.DB.prepare(`UPDATE ${t} SET avatar = ?2, hat = ?3 WHERE id = ?1`).bind(id, avatar, hat).run();
+        if (combo > (old.combo | 0)) {
+          up.combo = true;
+          await env.DB.prepare(`UPDATE ${t} SET combo = ?2 WHERE id = ?1`).bind(id, combo).run();
+        }
+      }
     }
-    const row = await env.DB.prepare(`SELECT name, level, ${tie}, updated${cfg.avatars ? ', avatar, hat' : ''} FROM ${t} WHERE id = ?1`).bind(id).first();
-    return json({ ok: true, me: meOf(cfg, row, await rankOf(env.DB, cfg, row)) });
+    const row = await env.DB.prepare(`SELECT name, level, ${tie}, updated${cfg.avatars ? ', avatar, hat, combo' : ''} FROM ${t} WHERE id = ?1`).bind(id).first();
+    return json({ ok: true, me: meOf(cfg, row, await ranksOf(env.DB, cfg, row)), up });
   } catch (e) {
     return json({ error: 'server' }, 500);
   }

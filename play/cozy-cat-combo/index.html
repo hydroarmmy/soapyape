@@ -53,6 +53,7 @@
     .side2{position:fixed;right:24px;top:24px;width:min(320px,calc((100vw - 100dvh*9/16)/2 - 48px))}
     .side2 .board{margin-top:0;max-width:none}.side2 .board ol{max-height:calc(100dvh - 150px)}
     .side2 .board li{font-size:17px}.side2 .board li .lv{font-size:14px}
+    .tabs{display:flex;gap:6px;margin:0 0 6px}.tabs button{flex:1;font:inherit;font-family:'Pixelify Sans','Noto Sans Thai',monospace;font-size:15px;padding:5px 2px;border:2px solid #5b3417;background:#fff8e7;color:#5b3417;border-radius:4px;cursor:pointer}.tabs button.on{background:#ffd84a}
     .board .empty{margin:0;font-size:15px;opacity:.8;grid-column:1/-1}
     .tips{position:fixed;right:24px;bottom:24px;max-width:calc((100vw - 100dvh*9/16)/2 - 48px);font-size:14px;line-height:1.5}
     .topbar{display:none}
@@ -75,6 +76,7 @@
     <p>จับคู่แมวน่ารัก ช่วยแมวในกรง ผ่านด่านบนแผนที่ 15 โซน 150 ด่าน</p>
     <div class="board big" id="board" aria-live="polite">
       <h2>Leader Board</h2>
+      <div class="tabs" id="boardTabs"><button type="button" data-b="level" class="on">ด่านไกลสุด</button><button type="button" data-b="stars">ดาวรวม</button><button type="button" data-b="combo">คอมโบ</button></div>
       <ol id="boardList"><li><span class="n"></span><span></span><span class="nm">...</span><span class="lv"></span></li></ol>
     </div>
   </div>
@@ -92,16 +94,17 @@
   </div>
   <script>
   (function(){
-    var list=document.getElementById('boardList'),list2=document.getElementById('boardList2'),side2=document.getElementById('side2'),pid='';
+    var list=document.getElementById('boardList'),list2=document.getElementById('boardList2'),side2=document.getElementById('side2'),pid='',board='level';
     try{pid=localStorage.getItem('meow-pid-v1')||'';}catch(e){}
     function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
     function render(d){
+      document.getElementById('boardTabs').querySelectorAll('button').forEach(function(b){b.className=b.getAttribute('data-b')===board?'on':'';});
       var top=(d&&d.top)||[];
-      if(!top.length){list.innerHTML='<li><p class="empty">ยังไม่มีใครบนตาราง · เป็นคนแรกเลย!</p></li>';return;}
+      if(!top.length){side2.hidden=true;list2.innerHTML='';list.innerHTML='<li><p class="empty">ยังไม่มีใครบนตาราง · เป็นคนแรกเลย!</p></li>';return;}
       function hatImgs(c){c=c|0;var big=c>=256,b=big?c-256:c,o=[],a=[b%16,Math.floor(b/16)%16+(big?16:0)],i,x;for(i=0;i<2;i++){x=a[i];if(x<1||x>19||(x>15&&x<16)||(i&&x===a[0]))continue;var sa=x>=6&&x<=10?x-6:x>=16?x-11:-1;o.push(sa>=0?'<i class="sa" style="--c:'+sa+'"></i>':x===15?'<img class="acc" src="game/acc/'+x+'.png?v=3" alt="">':'<img class="hat" src="game/hats/'+x+'.png?v=3" alt="">');}return o.join('');}
       function row(r,i){
         var me=!!r.mine;
-        return '<li'+(me?' class="me"':'')+'><span class="n">'+(i<3?'<img class="md" src="game/medal/'+(i+1)+'.png?v=1" alt="'+(i+1)+'">':(i+1)+'.')+'</span><span class="av"><img src="game/cats/'+((r.avatar|0)%11)+'.png" alt="">'+hatImgs(r.hat)+'</span><span class="nm">'+esc(r.name)+'</span><span class="lv">ด่าน '+r.level+'</span></li>';
+        return '<li'+(me?' class="me"':'')+'><span class="n">'+(i<3?'<img class="md" src="game/medal/'+(i+1)+'.png?v=1" alt="'+(i+1)+'">':(i+1)+'.')+'</span><span class="av"><img src="game/cats/'+((r.avatar|0)%11)+'.png" alt="">'+hatImgs(r.hat)+'</span><span class="nm">'+esc(r.name)+'</span><span class="lv">'+(board==='stars'?'★ '+r.stars:board==='combo'?'คอมโบ ×'+r.combo:'ด่าน '+r.level)+'</span></li>';
       }
       list.innerHTML=top.slice(0,10).map(row).join('');
       var rest=top.slice(10,30);
@@ -109,7 +112,7 @@
       side2.hidden=!rest.length;
     }
     function load(){
-      fetch('/api/scores'+(pid?'?id='+encodeURIComponent(pid):''),{cache:'no-store'})
+      fetch('/api/scores?board='+board+(pid?'&id='+encodeURIComponent(pid):''),{cache:'no-store'})
         .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j};});})
         .then(function(x){if(!x.ok)throw x.j;render(x.j);})
         .catch(function(e){list.innerHTML='<li><p class="empty">'+(e&&e.error==='not_configured'?'ตารางอันดับกำลังเตรียมเปิด':'โหลดอันดับไม่ได้ในตอนนี้')+'</p></li>';});
@@ -117,6 +120,7 @@
     window.addEventListener('message',function(ev){
       if(ev.origin===location.origin&&ev.data&&ev.data.type==='lb-refresh'){try{pid=localStorage.getItem('meow-pid-v1')||pid;}catch(e){}load();}
     });
+    document.getElementById('boardTabs').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;board=b.getAttribute('data-b');load();});
     load();setInterval(load,60000);
   })();
   </script>
