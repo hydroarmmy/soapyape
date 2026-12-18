@@ -9,11 +9,14 @@
 //      | "number-garden"  (table `scores_ng`, tie-break = score = best single-level score)
 //      | "cozy-cat-nap"   (table `scores_cn`, level always 1, ranked by best score)
 
+import { sessionPlayer, displayName, scoreId } from '../_lib/fb.js';
+
 const GAMES = {
   'cozy-cat-combo': { table: 'scores', tie: 'stars', maxLevel: 180, tieMax: (level) => level * 3, avatars: 11, hats: 512 },
   'number-garden': { table: 'scores_ng', tie: 'score', maxLevel: 500, tieMax: () => 10000000 },
   // endless game, no levels: level is always 1, so the board is ranked by best score
-  'cozy-cat-nap': { table: 'scores_cn', tie: 'score', maxLevel: 1, tieMax: () => 10000000 },
+  // pics: players logged in with Facebook play under their own id ('f_' + key) and may show their picture
+  'cozy-cat-nap': { table: 'scores_cn', tie: 'score', maxLevel: 1, tieMax: () => 10000000, pics: true },
 };
 
 const BAD = /(fuck|shit|bitch|cunt|dick|porn|nazi|rape|เหี้ย|ควย|หี|เย็ด|สัส|ไอ้สัตว์|อีดอก|แม่ง|พ่อมึง|แม่มึง|ชาติหมา|http|www\.|\.com|\.net|\.th|line\s*id|@)/i;
@@ -38,6 +41,10 @@ async function ensure(db, cfg) {
     db.prepare('CREATE TABLE IF NOT EXISTS ratelimit (ip TEXT NOT NULL, t INTEGER NOT NULL)'),
     db.prepare('CREATE INDEX IF NOT EXISTS ratelimit_ip ON ratelimit (ip, t)'),
   ]);
+  if (cfg.pics && !avatarReady[t + ':pic']) {
+    try { await db.prepare(`ALTER TABLE ${t} ADD COLUMN pic TEXT NOT NULL DEFAULT ''`).run(); } catch (e) { /* already there */ }
+    avatarReady[t + ':pic'] = true;
+  }
   // avatar column (cat icon index) was added later: add it to tables created before
   if (cfg.avatars && !avatarReady[t]) {
     try { await db.prepare(`ALTER TABLE ${t} ADD COLUMN avatar INTEGER NOT NULL DEFAULT 0`).run(); } catch (e) { /* already there */ }
@@ -97,9 +104,10 @@ export async function onRequestGet({ request, env }) {
   try {
     await ensure(env.DB, cfg);
     const url = new URL(request.url);
-    const id = (url.searchParams.get('id') || '').slice(0, 64);
+    let id = (url.searchParams.get('id') || '').slice(0, 64);
     const { table: t, tie } = cfg;
-    const av = cfg.avatars ? ', avatar, hat, combo' : '';
+    if (cfg.pics) { const fp = await sessionPlayer(request, env); if (fp) id = scoreId(fp); }
+    const av = cfg.avatars ? ', avatar, hat, combo' : cfg.pics ? ', pic' : '';
     const board = cfg.avatars ? (url.searchParams.get('board') || 'level') : 'level';
     let where = '';
     let order = `level DESC, ${tie} DESC, updated ASC`;
@@ -112,7 +120,7 @@ export async function onRequestGet({ request, env }) {
     const results = (raw || []).map(({ id: rid, ...rest }) => (rid === id ? { ...rest, mine: true } : rest));
     let me = null;
     if (/^[A-Za-z0-9_-]{8,64}$/.test(id)) {
-      const row = await env.DB.prepare(`SELECT name, level, ${tie}, updated${av} FROM ${t} WHERE id = ?1`).bind(id).first();
+      const row = await env.DB.prepare(`SELECT name, level, ${tie}, updated${cfg.avatars ? av : ''} FROM ${t} WHERE id = ?1`).bind(id).first();
       if (row) me = meOf(cfg, row, await ranksOf(env.DB, cfg, row));
     }
     return json({ top: results || [], me, board });
@@ -133,10 +141,20 @@ export async function onRequestPost({ request, env }) {
     return json({ error: 'bad_json' }, 400);
   }
   const { table: t, tie } = cfg;
-  const id = String(body.id || '');
+  let id = String(body.id || '');
   const level = Number(body.level);
-  const tieVal = Number(body[tie]);
-  const name = cleanName(body.name);
+  let tieVal = Number(body[tie]);
+  let name = cleanName(body.name);
+  // logged in with Facebook: the session decides who this is; the browser's old anonymous row is merged in
+  let fp = null, prevId = '';
+  if (cfg.pics) {
+    fp = await sessionPlayer(request, env);
+    if (fp) {
+      if (/^[A-Za-z0-9_-]{8,64}$/.test(id) && !id.startsWith('f_')) prevId = id;
+      id = scoreId(fp);
+      name = displayName(fp);
+    }
+  }
   const hat = cfg.hats ? Math.max(0, Math.min(cfg.hats - 1, Number.isInteger(Number(body.hat)) ? Number(body.hat) : 0)) : 0;
   const comboRaw = Number(body.combo);
   const combo = cfg.avatars && Number.isInteger(comboRaw) ? Math.max(0, Math.min(MAX_COMBO, comboRaw)) : 0;
@@ -146,11 +164,16 @@ export async function onRequestPost({ request, env }) {
   if (!Number.isInteger(level) || level < 1 || level > cfg.maxLevel) return json({ error: 'bad_level' }, 400);
   if (!Number.isInteger(tieVal) || tieVal < 0 || tieVal > cfg.tieMax(level)) return json({ error: 'bad_' + tie }, 400);
   if (name.length < 1) return json({ error: 'bad_name' }, 400);
-  if (BAD.test(name)) return json({ error: 'name_not_allowed' }, 400);
+  if (!fp && BAD.test(name)) return json({ error: 'name_not_allowed' }, 400); // a Facebook name is the person's real name
 
   try {
     await ensure(env.DB, cfg);
     const now = Math.floor(Date.now() / 1000);
+    if (prevId) {
+      const pr = await env.DB.prepare(`SELECT ${tie} FROM ${t} WHERE id = ?1 AND level = ?2`).bind(prevId, level).first();
+      if (pr && pr[tie] > tieVal) tieVal = pr[tie];
+      await env.DB.prepare(`DELETE FROM ${t} WHERE id = ?1`).bind(prevId).run();
+    }
 
     // simple rate limit: 12 submissions per IP per 10 minutes (shared by all games)
     const ip = request.headers.get('cf-connecting-ip') || 'unknown';
@@ -191,6 +214,7 @@ export async function onRequestPost({ request, env }) {
         }
       }
     }
+    if (cfg.pics) await env.DB.prepare(`UPDATE ${t} SET pic = ?2 WHERE id = ?1`).bind(id, fp && fp.show_pic ? fp.pkey : '').run();
     const row = await env.DB.prepare(`SELECT name, level, ${tie}, updated${cfg.avatars ? ', avatar, hat, combo' : ''} FROM ${t} WHERE id = ?1`).bind(id).first();
     return json({ ok: true, me: meOf(cfg, row, await ranksOf(env.DB, cfg, row)), up });
   } catch (e) {

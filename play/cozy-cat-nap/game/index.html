@@ -52,7 +52,14 @@ h1{margin:0;font:700 clamp(26px,7.4vw,38px)/1.05 'Pixelify Sans',Mali,sans-serif
 #lbname{flex:1;font:inherit;font-size:16px;padding:8px 10px;border-radius:12px;border:2px solid var(--edge);background:#fff;color:#5b3417;min-height:44px;width:100%}
 #lbname:focus-visible{outline:3px solid var(--accent)}
 .lbgo{border:0;border-radius:12px;background:#e2507a;border-bottom:4px solid #a8304f;color:#fff;font-weight:700;padding:0 14px;min-height:44px;white-space:nowrap}
-#lbchange{min-height:32px;font-size:13px;padding:2px 8px}
+#lbchange,#fbout,#fbdel{min-height:32px;font-size:13px;padding:2px 8px}
+#lbme{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 6px;font-weight:700;font-size:15px}
+#lbpic{width:32px;height:32px;border-radius:50%;border:2px solid var(--edge);object-fit:cover;flex:none}
+#lbpicrow{display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;margin:4px 0;min-height:36px}
+#lbpicrow input{width:20px;height:20px;margin:0}
+.fbbtn{display:block;width:100%;border:0;border-radius:12px;background:#1877f2;border-bottom:4px solid #0f5bc4;color:#fff;font-weight:700;font-size:15px;min-height:44px;margin:6px 0 0}
+.lblinks{display:flex;justify-content:center;flex-wrap:wrap}
+#over .card{max-height:calc(100% - 12px);overflow:auto}
 .rv{display:block;width:100%;border:0;border-radius:16px;background:#3fae6a;border-bottom:5px solid #23794a;color:#fff;padding:8px 16px;margin:0 0 10px;min-height:54px}
 .rv b{display:block;font-size:17px}.rv span{font-size:13px;opacity:.92}
 #adov{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(30,15,25,.74);padding:16px}
@@ -97,9 +104,12 @@ h1{margin:0;font:700 clamp(26px,7.4vw,38px)/1.05 'Pixelify Sans',Mali,sans-serif
         <div class="big" id="fs">0</div>
         <p id="fb">สถิติ 0</p>
         <div id="lb" hidden>
+          <div id="lbme" hidden><img id="lbpic" alt="" hidden><span id="lbwho"></span></div>
           <p id="lbmsg"></p>
-          <form id="lbform" hidden><input id="lbname" maxlength="16" autocomplete="nickname" placeholder="ชื่อเล่น" aria-label="ชื่อบนตารางอันดับ"><button class="lbgo" type="submit">ขึ้นอันดับ</button></form>
-          <button class="ghost" id="lbchange" type="button" hidden>เปลี่ยนชื่อ</button>
+          <form id="lbform" hidden><input id="lbname" maxlength="16" autocomplete="nickname" placeholder="ชื่อเล่น" aria-label="ชื่อบนตารางอันดับ"><button class="lbgo" type="submit">บันทึก</button></form>
+          <label id="lbpicrow" hidden><input type="checkbox" id="lbshow">แสดงรูปโปรไฟล์บนตาราง</label>
+          <button class="fbbtn" id="fblogin" type="button" hidden>เข้าสู่ระบบด้วย Facebook</button>
+          <div class="lblinks"><button class="ghost" id="lbchange" type="button" hidden>เปลี่ยนชื่อ</button><button class="ghost" id="fbout" type="button" hidden>ออกจากระบบ</button><button class="ghost" id="fbdel" type="button" hidden>ลบข้อมูล Facebook</button></div>
         </div>
         <button class="rv" id="revive" hidden><b>ดูโฆษณา ปลุกแมวกลางเบาะ</b><span>เล่นต่อได้ 1 ครั้งต่อเกม</span></button>
         <button class="go" id="again">เล่นอีกครั้ง</button>
@@ -393,37 +403,77 @@ function playAgain(){
 }
 
 // ---- leaderboard (soapyape.com only): best score goes to /api/scores?game=cozy-cat-nap,
-// the top 10 shows beside the game. Name and player id live in this browser.
+// the top 10 shows beside the game. Two ways to join: a nickname kept in this browser, or Facebook Login
+// (name + small profile picture, same player on every device). The Facebook button only shows once the
+// site has the app secret (/api/fb/me says ready).
 const LB={on:/(^|\.)soapyape\.(com|pages\.dev)$/i.test(location.hostname)||/[?&]lbtest=1/.test(location.search),api:'/api/scores?game=cozy-cat-nap'};
 const lbGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},lbPut=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-let lbPid=lbGet('ccn-pid-v1');
+let lbPid=lbGet('ccn-pid-v1'),FB={ready:false,loggedIn:false},delArm=false;
 if(!/^[A-Za-z0-9_-]{8,64}$/.test(lbPid)){lbPid=((self.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Math.random()).slice(2)+Date.now().toString(36)+'00000000').replace(/[^A-Za-z0-9_-]/g,'');lbPut('ccn-pid-v1',lbPid)}
-const LBERR={name_not_allowed:'ชื่อนี้ใช้ไม่ได้ ลองชื่ออื่นนะ',bad_name:'กรอกชื่อก่อนนะ',slow_down:'ส่งบ่อยเกินไป รอสักครู่แล้วลองใหม่',not_configured:'ตารางอันดับยังไม่เปิดใช้งาน'};
-function lbSend(name){
-  return fetch(LB.api,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:lbPid,name,level:1,score:S.best})})
-    .then(r=>r.json().then(j=>{if(!r.ok)throw j;return j}))
-    .then(j=>{lbPut('ccn-sent',String(S.best));try{parent!==self&&parent.postMessage({type:'lb-refresh',game:'cozy-cat-nap'},location.origin)}catch(e){}return j});
-}
+const LBERR={name_not_allowed:'ชื่อนี้ใช้ไม่ได้ ลองชื่ออื่นนะ',bad_name:'กรอกชื่อก่อนนะ',slow_down:'ส่งบ่อยเกินไป รอสักครู่แล้วลองใหม่',not_configured:'ตารางอันดับยังไม่เปิดใช้งาน',not_logged_in:'หลุดจากระบบแล้ว ลองเข้าสู่ระบบใหม่'};
+const lbErr=e=>LBERR[e&&e.error]||'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง';
+const sentKey=()=>FB.loggedIn?'ccn-sent-fb':'ccn-sent';
 const lbMsg=t=>{$('lbmsg').textContent=t};
 const lbRank=j=>j&&j.me?'อันดับของคุณบนตาราง: #'+j.me.rank+' ('+j.me.score+' คะแนน)':'';
-function lbForm(note){$('lbform').hidden=false;$('lbchange').hidden=true;$('lbname').value=lbGet('ccn-name');lbMsg(note||'ตั้งชื่อเพื่อขึ้นตารางอันดับ ทุกคนเห็นชื่อนี้ อย่าใส่ข้อมูลส่วนตัว')}
+const api=(path,body)=>fetch(path,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json().then(j=>{if(!r.ok)throw j;return j}));
+function lbTell(){try{parent!==self&&parent.postMessage({type:'lb-refresh',game:'cozy-cat-nap'},location.origin)}catch(e){}}
+// logged in: the server knows who this is, the name sent here is ignored
+function lbSend(name){return api(LB.api,{id:lbPid,name:name||'',level:1,score:S.best}).then(j=>{lbPut(sentKey(),String(S.best));lbTell();return j})}
+function fbLoad(){
+  if(!LB.on)return;
+  api('/api/fb/me').then(j=>{FB=j||FB;if(!$('over').hidden)lbRender();
+    // just came back from Facebook: put the best score on the board under the new identity
+    if(FB.loggedIn&&S.best>(+lbGet('ccn-sent-fb')||0))lbSend('').then(()=>{if(!$('over').hidden)lbRender()}).catch(()=>{});
+  }).catch(()=>{});
+}
+// which parts of the box show; the message line is set by the caller
+function lbRender(){
+  const fb=FB.loggedIn,needName=!fb&&!lbGet('ccn-name');
+  $('lbme').hidden=!fb;
+  if(fb){$('lbwho').textContent='ขึ้นตารางในชื่อ '+FB.name;$('lbpic').hidden=!FB.pic;if(FB.pic)$('lbpic').src=FB.pic}
+  $('lbform').hidden=!needName;$('lbpicrow').hidden=true;
+  $('lbchange').hidden=needName;
+  $('fblogin').hidden=fb||!FB.ready;
+  $('fblogin').textContent=needName?'หรือเข้าสู่ระบบด้วย Facebook':'เข้าสู่ระบบด้วย Facebook ให้มีรูปบนตาราง';
+  $('fbout').hidden=$('fbdel').hidden=!fb;
+  delArm=false;$('fbdel').textContent='ลบข้อมูล Facebook';
+}
 // called on every game over
 function lbOver(){
   $('lb').hidden=!LB.on;if(!LB.on)return;
-  const name=lbGet('ccn-name');
-  if(!name){lbForm();return}
-  $('lbform').hidden=true;$('lbchange').hidden=false;
-  if(S.best>(+lbGet('ccn-sent')||0)){lbMsg('กำลังส่งคะแนน...');lbSend(name).then(j=>lbMsg(lbRank(j))).catch(e=>lbMsg(LBERR[e&&e.error]||'ส่งคะแนนไม่ได้ในตอนนี้'))}
-  else lbMsg(name+' · ส่งสถิติ '+S.best+' คะแนนไว้แล้ว');
+  lbRender();
+  if(!FB.loggedIn&&!lbGet('ccn-name')){$('lbname').value='';lbMsg('ตั้งชื่อเพื่อขึ้นตารางอันดับ ทุกคนเห็นชื่อนี้ อย่าใส่ข้อมูลส่วนตัว');return}
+  if(S.best>(+lbGet(sentKey())||0)){lbMsg('กำลังส่งคะแนน...');lbSend(lbGet('ccn-name')).then(j=>lbMsg(lbRank(j))).catch(e=>lbMsg(lbErr(e)))}
+  else lbMsg('ส่งสถิติ '+S.best+' คะแนนไว้แล้ว');
 }
+$('lbchange').onclick=()=>{
+  $('lbform').hidden=false;$('lbchange').hidden=true;
+  if(FB.loggedIn){$('lbname').value=FB.nick||FB.fbname;$('lbpicrow').hidden=false;$('lbshow').checked=FB.showPic;lbMsg('ชื่อและรูปที่จะแสดงบนตารางอันดับ')}
+  else{$('lbname').value=lbGet('ccn-name');lbMsg('เปลี่ยนชื่อบนตารางอันดับ')}
+};
 $('lbform').addEventListener('submit',e=>{
   e.preventDefault();const name=$('lbname').value.trim();
+  if(FB.loggedIn){
+    lbMsg('กำลังบันทึก...');
+    api('/api/fb/me',{nick:name===FB.fbname?'':name,showPic:$('lbshow').checked})
+      .then(j=>{FB=j;$('lbname').blur();lbRender();lbMsg('บันทึกแล้ว');lbTell()}).catch(er=>lbMsg(lbErr(er)));
+    return;
+  }
   if(!name){lbMsg(LBERR.bad_name);return}
   lbMsg('กำลังบันทึก...');
-  lbSend(name).then(j=>{lbPut('ccn-name',name);$('lbform').hidden=true;$('lbchange').hidden=false;$('lbname').blur();lbMsg(lbRank(j))})
-    .catch(er=>lbMsg(LBERR[er&&er.error]||'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง'));
+  lbSend(name).then(j=>{lbPut('ccn-name',name);$('lbname').blur();lbRender();lbMsg(lbRank(j))}).catch(er=>lbMsg(lbErr(er)));
 });
-$('lbchange').onclick=()=>lbForm('เปลี่ยนชื่อบนตารางอันดับ');
+// Facebook's login page opens in the whole tab (popups and in-app browsers are unreliable), then comes back here
+$('fblogin').onclick=()=>{
+  let back='/play/cozy-cat-nap/';try{back=top.location.pathname}catch(e){}
+  const to='/api/fb/start?return='+encodeURIComponent(back);
+  try{top.location.href=to}catch(e){location.href=to}
+};
+$('fbout').onclick=()=>api('/api/fb/logout',{}).then(()=>{FB={ready:FB.ready,loggedIn:false};lbRender();lbMsg('ออกจากระบบแล้ว');lbTell()}).catch(e=>lbMsg(lbErr(e)));
+$('fbdel').onclick=()=>{
+  if(!delArm){delArm=true;$('fbdel').textContent='กดอีกครั้งเพื่อยืนยันการลบ';lbMsg('จะลบชื่อ รูป และคะแนนที่ผูกกับ Facebook ออกจากเว็บทั้งหมด');return}
+  api('/api/fb/delete',{}).then(()=>{FB={ready:FB.ready,loggedIn:false};lbPut('ccn-sent-fb','0');lbRender();lbMsg('ลบข้อมูล Facebook ของคุณแล้ว');lbTell()}).catch(e=>lbMsg(lbErr(e)));
+};
 
 // ---- layout ----
 function layout(){
@@ -536,7 +586,7 @@ function start(d){
   if(d&&d.S&&d.S.grid){S=d.S;S.best=Math.max(S.best||0,best)}else{S=fresh(best);deal()}
   shown=S.score;
   window.claude?.hot?.snapshot?.(()=>({S}));
-  layout();if(S.over)showOver();requestAnimationFrame(loop);
+  layout();if(S.over)showOver();requestAnimationFrame(loop);fbLoad();
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
