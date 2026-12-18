@@ -4,7 +4,10 @@
      NGLB.gate(lang, done)     -> asks for a nickname once before the first game, then calls done()
      NGLB.open(lang)           -> shows the player ranking
      NGLB.sync(level, score)   -> quietly sends progress after a level (only once a name is set)
-   Name / player id live in this browser's localStorage. The forms are plain HTML on top of the
+   Name / player id live in this browser's localStorage, or the player logs in with Facebook (shared
+   SoapyApe login, /api/fb): then the name and profile photo come from there and the save is kept in
+   the cloud (/api/save). The cloud save is merged into the game's save.cfg BEFORE Godot starts: the
+   .wasm download is held until the merge is done (at most a few seconds), so the game simply loads it. The forms are plain HTML on top of the
    game so Thai typing and phone keyboards work normally. */
 (function () {
   var host = '';
@@ -20,6 +23,9 @@
     put(IK, pid);
   }
   var lang = 'th', lastSent = '', mine = { level: 1, score: 0 };
+  var FB = { ready: false, loggedIn: false }, delArm = false;
+  var hasName = function () { return FB.loggedIn || !!get(NK); };
+  var fbMe = on ? fetch('/api/fb/me', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { FB = j || FB; return FB; }).catch(function () { return FB; }) : Promise.resolve(FB);
 
   var T = {
     th: {
@@ -30,6 +36,10 @@
       rankTitle: 'อันดับผู้เล่น', rankInfo: 'จัดอันดับจากด่านที่เล่นถึง ถ้าเท่ากันดูจากคะแนนสูงสุด',
       empty: 'ยังไม่มีใครบนตารางอันดับ เป็นคนแรกเลย!', loading: 'กำลังโหลด...',
       you: 'อันดับของคุณ', lv: 'ด่าน', pts: 'คะแนน', change: 'เปลี่ยนชื่อ', setName: 'ตั้งชื่อเพื่อขึ้นอันดับ', close: 'ปิด',
+      fbBtn: 'เข้าสู่ระบบด้วย Facebook', fbNote: 'ขึ้นอันดับพร้อมรูป และเล่นต่อได้ทุกเครื่อง · หรือตั้งชื่อเล่นด้านล่าง',
+      fbAs: 'เข้าสู่ระบบด้วย Facebook ในชื่อ', cloud: 'เซฟเกมเก็บบนคลาวด์แล้ว เล่นต่อได้ทุกเครื่อง', showPic: 'แสดงรูปโปรไฟล์บนตาราง',
+      logout: 'ออกจากระบบ', del: 'ลบข้อมูล Facebook', delConfirm: 'กดอีกครั้งเพื่อยืนยันการลบ',
+      delWarn: 'จะลบชื่อ รูป อันดับ และเซฟบนคลาวด์ที่ผูกกับ Facebook (เซฟในเครื่องนี้ยังอยู่)', delDone: 'ลบข้อมูล Facebook ของคุณแล้ว', loggedOut: 'ออกจากระบบแล้ว เกมยังเซฟไว้ในเครื่องนี้',
       err: { not_configured: 'ระบบอันดับยังไม่เปิดใช้งาน', name_not_allowed: 'ชื่อนี้ใช้ไม่ได้ ลองชื่ออื่นนะ', bad_name: 'กรอกชื่อก่อนนะ', slow_down: 'ส่งบ่อยเกินไป รอสักครู่แล้วลองใหม่', network: 'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง' }
     },
     en: {
@@ -40,6 +50,10 @@
       rankTitle: 'Leaderboard', rankInfo: 'Ranked by level reached, ties broken by best score',
       empty: 'Nobody on the leaderboard yet. Be the first!', loading: 'Loading...',
       you: 'Your rank', lv: 'Level', pts: 'pts', change: 'Change name', setName: 'Set a name to join', close: 'Close',
+      fbBtn: 'Log in with Facebook', fbNote: 'Join with your photo and continue on any device · or pick a nickname below',
+      fbAs: 'Logged in with Facebook as', cloud: 'Your save is kept in the cloud, continue on any device', showPic: 'Show my profile photo',
+      logout: 'Log out', del: 'Delete Facebook data', delConfirm: 'Tap again to delete',
+      delWarn: 'This deletes your name, photo, ranking and cloud save linked to Facebook (the save on this device stays)', delDone: 'Your Facebook data was deleted', loggedOut: 'Logged out. Your game is still saved on this device',
       err: { not_configured: 'The leaderboard is not open yet', name_not_allowed: "That name isn't allowed, try another", bad_name: 'Please enter a name', slow_down: 'Too many tries, wait a moment', network: "Couldn't connect, please try again" }
     }
   };
@@ -60,7 +74,9 @@
     '#nglb button{font:inherit;font-size:17px;border:0;border-radius:16px;padding:10px 18px;cursor:pointer;background:#5aa64b;color:#fff;border-bottom:5px solid #3f7d35}' +
     '#nglb button.g{background:#fff3d6;color:#5b3417;border-bottom-color:#d9b88a}' +
     '#nglb ol{list-style:none;margin:6px 0;padding:0;display:grid;gap:5px;text-align:left}' +
-    '#nglb li{display:grid;grid-template-columns:30px 1fr auto;gap:8px;align-items:center;background:#fff;border:2px solid #ecd9b8;border-radius:12px;padding:6px 10px;font-size:16px}' +
+    '#nglb .fb{background:#1877f2;border-bottom-color:#0f5bc4;width:100%}#nglb .who{font-weight:600}#nglb .pc{display:flex;gap:8px;align-items:center;justify-content:center;margin:6px 0;font-size:15px}#nglb .pc input{width:20px;height:20px}' +
+    '#nglb .av{width:26px;height:26px;border-radius:50%;object-fit:cover;background:#f3e2c6;display:block}' +
+    '#nglb li{display:grid;grid-template-columns:30px 26px 1fr auto;gap:8px;align-items:center;background:#fff;border:2px solid #ecd9b8;border-radius:12px;padding:6px 10px;font-size:16px}' +
     '#nglb li.me{background:#ffe9a8}#nglb li b{font-variant-numeric:tabular-nums;color:#3f7d2c}' +
     '#nglb li .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#nglb li .s{font-size:13px;opacity:.85;white-space:nowrap}';
   document.head.appendChild(css);
@@ -102,46 +118,78 @@
       { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw j; return j; }); });
   }
+  var sig = function (nm) { return [FB.loggedIn ? 'fb' : nm, mine.level, mine.score].join('|'); };
   function send(nm) {
     var m = mine;
     return req('POST', { id: pid, name: nm, level: m.level, score: m.score }).then(function (j) {
-      lastSent = nm + '|' + m.level + '|' + m.score; tellParent(); return j;
+      lastSent = sig(nm); tellParent(); return j;
     });
   }
   function errText(e) { return t().err[e && e.error] || t().err.network; }
+  function fbLogin() {
+    var back = '/play/number-garden/';
+    try { back = top.location.pathname; } catch (e) {}
+    var to = '/api/fb/start?return=' + encodeURIComponent(back);
+    try { top.location.href = to; } catch (e) { location.href = to; }
+  }
+  function fbPost(path, body) {
+    return fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw j; return j; }); });
+  }
   function nameForm(o) {
     o = o || {};
-    var L = t(), first = !!o.first;
-    modal('<h2>' + (first ? L.firstTitle : L.nameTitle) + '</h2><p class="i">' + L.nameInfo + '</p>' +
-      '<input id="nglbName" maxlength="16" autocomplete="nickname" placeholder="' + esc(L.ph) + '" value="' + esc(get(NK)) + '">' +
+    var L = t(), first = !!o.first, fb = FB.loggedIn;
+    var head = fb
+      ? '<p class="i who">' + L.fbAs + ' ' + esc(FB.fbname) + '</p><p class="i">' + L.cloud + '</p>'
+      : (FB.ready ? '<div class="b"><button class="fb" data-a="fb">' + L.fbBtn + '</button></div><p class="i">' + L.fbNote + '</p>' : '');
+    var val = o.nm != null ? o.nm : (fb ? (FB.nick || FB.fbname) : get(NK));
+    modal('<h2>' + (first ? L.firstTitle : L.nameTitle) + '</h2>' + head + '<p class="i">' + L.nameInfo + '</p>' +
+      '<input id="nglbName" maxlength="16" autocomplete="nickname" placeholder="' + esc(L.ph) + '" value="' + esc(val) + '">' +
+      (fb && FB.picKey ? '<label class="pc"><input type="checkbox" id="nglbPic"' + (FB.showPic ? ' checked' : '') + '>' + L.showPic + '</label>' : '') +
       '<p class="m" id="nglbMsg">' + esc(o.err || L.privacy) + '</p>' +
-      '<div class="b"><button data-a="go">' + (first ? L.start : L.save) + '</button><button class="g" data-a="skip">' + (first ? L.skip : L.cancel) + '</button></div>',
+      '<div class="b"><button data-a="go">' + (first ? L.start : L.save) + '</button><button class="g" data-a="skip">' + (first ? L.skip : L.cancel) + '</button></div>' +
+      (fb ? '<div class="b"><button class="g" data-a="out">' + L.logout + '</button><button class="g" data-a="del">' + (delArm ? L.delConfirm : L.del) + '</button></div>' : ''),
       {
         go: function () {
           var inp = document.getElementById('nglbName'), nm = (inp ? inp.value : '').trim();
           if (!nm) { nameForm({ first: first, err: L.err.bad_name, done: o.done }); return; }
           var msg = document.getElementById('nglbMsg'); if (msg) msg.textContent = L.saving;
-          send(nm).then(function () { put(NK, nm); put(SK, ''); close(o.done); })
+          var pc = document.getElementById('nglbPic');
+          var pre = fb ? fbPost('/api/fb/me', { nick: nm === FB.fbname ? '' : nm, showPic: pc ? pc.checked : FB.showPic }).then(function (j) { FB = j; }) : Promise.resolve();
+          pre.then(function () { return send(fb ? '' : nm); })
+            .then(function () { if (!fb) put(NK, nm); put(SK, ''); close(o.done); })
+            .catch(function (e) { nameForm({ first: first, err: errText(e), done: o.done, nm: nm }); });
+        },
+        skip: function () { if (first) put(SK, '1'); delArm = false; close(o.done); },
+        fb: fbLogin,
+        out: function () {
+          fbPost('/api/fb/logout').then(function () { FB = { ready: FB.ready, loggedIn: false }; CLOUD.stop(); lastSent = ''; tellParent(); nameForm({ first: first, err: L.loggedOut, done: o.done }); })
             .catch(function (e) { nameForm({ first: first, err: errText(e), done: o.done }); });
         },
-        skip: function () { if (first) put(SK, '1'); close(o.done); }
+        del: function () {
+          if (!delArm) { delArm = true; nameForm({ first: first, err: L.delWarn, done: o.done }); return; }
+          delArm = false;
+          fbPost('/api/fb/delete').then(function () { FB = { ready: FB.ready, loggedIn: false }; CLOUD.stop(); lastSent = ''; tellParent(); nameForm({ first: first, err: L.delDone, done: o.done }); })
+            .catch(function (e) { nameForm({ first: first, err: errText(e), done: o.done }); });
+        }
       });
     var inp = document.getElementById('nglbName');
     if (inp) {
       inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { var b = box.querySelector('[data-a="go"]'); if (b) b.click(); } });
-      if (!touch) setTimeout(function () { inp.focus({ preventScroll: true }); }, 50);
+      if (!touch && !fb) setTimeout(function () { inp.focus({ preventScroll: true }); }, 50);
     }
   }
   function list(d) {
     var L = t();
     var rows = (d.top || []).map(function (r, i) {
-      var me = d.me && d.me.name === r.name && d.me.level === r.level && d.me.score === r.score;
-      return '<li' + (me ? ' class="me"' : '') + '><b>' + (i + 1) + '</b><span class="n">' + esc(r.name) + '</span><span class="s">' + L.lv + ' ' + r.level + ' · ' + r.score + ' ' + L.pts + '</span></li>';
+      var me = r.mine || (d.me && d.me.name === r.name && d.me.level === r.level && d.me.score === r.score);
+      var av = /^[A-Za-z0-9_-]{8,40}$/.test(r.pic || '') ? '<img class="av" src="/api/fb/pic/' + r.pic + '" alt="">' : '<span class="av"></span>';
+      return '<li' + (me ? ' class="me"' : '') + '><b>' + (i + 1) + '</b>' + av + '<span class="n">' + esc(r.name) + '</span><span class="s">' + L.lv + ' ' + r.level + ' · ' + r.score + ' ' + L.pts + '</span></li>';
     }).join('');
     modal('<h2>' + L.rankTitle + '</h2><p class="i">' + L.rankInfo + '</p>' +
       (rows ? '<ol>' + rows + '</ol>' : '<p class="i">' + L.empty + '</p>') +
       (d.me ? '<p class="i">' + L.you + ': #' + d.me.rank + ' · ' + esc(d.me.name) + ' · ' + L.lv + ' ' + d.me.level + '</p>' : '') +
-      '<div class="b"><button data-a="name">' + (get(NK) ? L.change : L.setName) + '</button><button class="g" data-a="close">' + L.close + '</button></div>',
+      '<div class="b"><button data-a="name">' + (hasName() ? L.change : L.setName) + '</button><button class="g" data-a="close">' + L.close + '</button></div>',
       { name: function () { nameForm({ done: open }); }, close: close });
   }
   function open(lg) {
@@ -154,18 +202,152 @@
   }
   function call(cb) { try { if (typeof cb === 'function') cb(); } catch (e) {} }
 
+  /* ---------- cloud save for players logged in with Facebook ----------
+     Godot keeps the save as a text file (ConfigFile) in IndexedDB '/userfs', store FILE_DATA, the layout of
+     Emscripten's IDBFS. Before the engine starts we merge the cloud copy into it: furthest level, most
+     harvests, best score, every flower/tool/pest seen; petals, gifts and ad counters from the save that got
+     further; settings stay per device. Afterwards the file is uploaded whenever it changes. */
+  var CLOUD = (function () {
+    var API = '/api/save?game=number-garden', DIR = '/userfs/godot/app_userdata/NumberGarden', FILE = DIR + '/save.cfg';
+    var DIRS = ['/userfs/godot', '/userfs/godot/app_userdata', DIR];
+    var active = false, lastUp = '', timer = 0;
+    function db() {
+      return new Promise(function (res, rej) {
+        var rq = indexedDB.open('/userfs', 21);
+        rq.onupgradeneeded = function () {
+          var d = rq.result;
+          if (!d.objectStoreNames.contains('FILE_DATA')) d.createObjectStore('FILE_DATA').createIndex('timestamp', 'timestamp', { unique: false });
+        };
+        rq.onsuccess = function () { res(rq.result); };
+        rq.onerror = function () { rej(rq.error); };
+      });
+    }
+    function readLocal() {
+      return db().then(function (d) {
+        return new Promise(function (res) {
+          var rq = d.transaction('FILE_DATA', 'readonly').objectStore('FILE_DATA').get(FILE);
+          rq.onsuccess = function () { d.close(); var v = rq.result; res(v && v.contents ? new TextDecoder().decode(v.contents) : null); };
+          rq.onerror = function () { d.close(); res(null); };
+        });
+      });
+    }
+    function writeLocal(text) {
+      return db().then(function (d) {
+        return new Promise(function (res, rej) {
+          var tx = d.transaction('FILE_DATA', 'readwrite'), st = tx.objectStore('FILE_DATA'), now = new Date();
+          DIRS.forEach(function (p) { var g = st.get(p); g.onsuccess = function () { if (!g.result) st.put({ timestamp: now, mode: 16893 }, p); }; });
+          st.put({ timestamp: now, mode: 33206, contents: new TextEncoder().encode(text) }, FILE);
+          tx.oncomplete = function () { d.close(); res(); };
+          tx.onerror = function () { d.close(); rej(tx.error); };
+        });
+      });
+    }
+    function parse(t) {
+      var o = { _order: [] }, sec = null, ok = true;
+      String(t || '').split(/\r?\n/).forEach(function (line) {
+        var l = line.trim(); if (!l) return;
+        var m = /^\[([^\]]+)\]$/.exec(l);
+        if (m) { sec = m[1]; if (!o[sec]) { o[sec] = {}; o._order.push(sec); } return; }
+        var i = l.indexOf('=');
+        if (i > 0 && sec) o[sec][l.slice(0, i)] = l.slice(i + 1); else ok = false;
+      });
+      return ok && o.player ? o : null;
+    }
+    function write(o) {
+      return o._order.map(function (sec) { return '[' + sec + ']\n\n' + Object.keys(o[sec]).map(function (k) { return k + '=' + o[sec][k]; }).join('\n') + '\n'; }).join('\n');
+    }
+    var norm = function (t) { var o = parse(t); return o ? write(o) : t; };
+    var num = function (v) { var n = parseFloat(v); return isFinite(n) ? n : 0; };
+    var items = function (v) { var m = /^(.*?)\[(.*)\](\)?)$/.exec(v || ''); return m ? { pre: m[1], post: m[3], list: m[2].trim() ? m[2].split(/,\s*/) : [] } : null; };
+    var rank = function (p) { return [num(p.level), num(p.harvested), num(p.petals)]; };
+    function ahead(a, b) { var x = rank(a), y = rank(b); for (var i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; }
+    function merge(loc, cl) {
+      var Lo = parse(loc), Cl = parse(cl);
+      if (!Lo || !Cl) {   // a layout we don't know: keep whichever got further
+        var lv = function (t) { var m = /\nlevel=(\d+)/.exec('\n' + t); return m ? +m[1] : 0; };
+        return lv(cl) > lv(loc) ? cl : loc;
+      }
+      var cAhead = ahead(Cl.player, Lo.player), base = cAhead ? Cl : Lo, other = cAhead ? Lo : Cl;
+      var out = JSON.parse(JSON.stringify(base)), p = out.player, q = other.player;
+      ['level', 'harvested', 'best_score', 'served_total', 'pests_removed'].forEach(function (k) { if (k in q && (!(k in p) || num(q[k]) > num(p[k]))) p[k] = q[k]; });
+      ['unlocked', 'tools_seen', 'pests_seen'].forEach(function (k) {
+        var a = items(p[k]), b = items(q[k]); if (!a || !b) return;
+        b.list.forEach(function (x) { if (a.list.indexOf(x) < 0) a.list.push(x); });
+        p[k] = a.pre + '[' + a.list.join(', ') + ']' + a.post;
+      });
+      ['tutorial_seen', 'remove_ads'].forEach(function (k) { if (q[k] === 'true') p[k] = 'true'; });
+      if (Lo.settings) { out.settings = Lo.settings; if (out._order.indexOf('settings') < 0) out._order.push('settings'); }
+      return write(out);
+    }
+    function upload(text) {
+      if (!active || !text || text === lastUp) return;
+      lastUp = text;
+      fetch(API, { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ data: { cfg: text } }) })
+        .then(function (r) { if (!r.ok) lastUp = ''; }).catch(function () { lastUp = ''; });
+    }
+    function check() { if (active) readLocal().then(function (t) { if (t) upload(t); }).catch(function () {}); }
+    // runs while the game downloads; the engine waits for it (never longer than a few seconds)
+    var ready = new Promise(function (resolve) {
+      if (!on || !window.indexedDB) { resolve(); return; }
+      var done = false, finish = function () { if (!done) { done = true; resolve(); } };
+      setTimeout(function () { if (!done) { active = false; finish(); } }, 6000);   // too slow: play on this device's save, don't upload this time
+      fbMe.then(function (me) {
+        if (!me.loggedIn) { finish(); return; }
+        return Promise.all([fetch(API, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }), readLocal()]).then(function (x) {
+          if (done) return;
+          var cl = x[0] && x[0].save && x[0].save.data && x[0].save.data.cfg, loc = x[1];
+          active = true;
+          if (!cl) { upload(loc); finish(); return; }
+          if (!loc) { lastUp = cl; return writeLocal(cl).then(finish); }
+          var m = merge(loc, cl), work = m !== norm(loc) ? writeLocal(m) : Promise.resolve();
+          if (m !== norm(cl)) upload(m); else lastUp = cl;
+          return work.then(finish);
+        });
+      }).catch(finish);
+    });
+    // hold the engine's .wasm download until the save is ready, so Godot reads the merged file
+    var realFetch = window.fetch;
+    window.fetch = function (input, init) {
+      var url = typeof input === 'string' ? input : (input && input.url) || '';
+      var p = realFetch(input, init);
+      return /\.wasm(\?|$)/.test(url) ? Promise.all([p, ready]).then(function (x) { return x[0]; }) : p;
+    };
+    setInterval(check, 45000);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) check(); });
+    return {
+      ready: ready,
+      // level and best score in this device's save, for the leaderboard
+      progress: function () { return readLocal().then(function (t) { var o = parse(t); return o ? { level: num(o.player.level), score: num(o.player.best_score) } : null; }); },
+      soon: function () { if (!active) return; clearTimeout(timer); timer = setTimeout(check, 4000); },
+      stop: function () { active = false; clearTimeout(timer); }
+    };
+  })();
+
+  // just logged in (or came back logged in): put this save's progress on the board under the Facebook name
+  CLOUD.ready.then(function () {
+    if (!FB.loggedIn) return;
+    CLOUD.progress().then(function (pr) {
+      if (!pr) return;
+      mine = { level: Math.max(mine.level, Math.max(1, Math.floor(pr.level))), score: Math.max(mine.score, Math.max(0, Math.floor(pr.score))) };
+      if (lastSent !== sig(get(NK))) send(get(NK)).catch(function () {});
+    }).catch(function () {});
+  });
+
   window.NGLB = {
     enabled: function () { return on; },
     gate: function (lg, done) {
       if (lg) lang = lg;
-      if (!on || get(NK) || get(SK) === '1') { call(done); return; }
-      nameForm({ first: true, done: function () { call(done); } });
+      fbMe.then(function () {
+        if (!on || hasName() || get(SK) === '1') { call(done); return; }
+        nameForm({ first: true, done: function () { call(done); } });
+      });
     },
     open: function (lg) { if (on) open(lg); },
     sync: function (level, score) {
       mine = { level: Math.max(1, Math.floor(Number(level) || 1)), score: Math.max(0, Math.floor(Number(score) || 0)) };
-      if (!on || !get(NK)) return;
-      if (lastSent === get(NK) + '|' + mine.level + '|' + mine.score) return;
+      CLOUD.soon();
+      if (!on || !hasName()) return;
+      if (lastSent === sig(get(NK))) return;
       send(get(NK)).catch(function () {});
     }
   };
