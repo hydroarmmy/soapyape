@@ -598,16 +598,19 @@ function loadSave(){
     set:{mvol:st.mvol!=null?Math.max(0,Math.min(100,st.mvol|0)):(st.music===false?0:60),fvol:st.fvol!=null?Math.max(0,Math.min(100,st.fvol|0)):(st.sound===false?0:80),vib:st.vib!==false,hint:st.hint!==false}};
 }
 const P=loadSave();
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(P));}catch(e){}}
+var cloudDirty=null;   // set by CLOUD below once the player is logged in with Facebook
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(P));}catch(e){}if(cloudDirty)cloudDirty();}
 const hatIds=c=>{c=c|0;const big=c>=256,b=big?c-256:c;return [b%16,Math.floor(b/16)%16+(big?16:0)].filter((x,i,a)=>x>0&&HATS[x]&&a.indexOf(x)===i);};
-const avHTML=(a,h,cls)=>'<span class="avw'+(cls?' '+cls:'')+'"><img src="'+IMGS[(a|0)%IMGS.length]+'" alt="">'+hatIds(h).sort((x,y)=>(HATS[x].slot==='a')-(HATS[y].slot==='a')).map(x=>HATS[x].sa!==undefined?'<span class="acc sa" style="--c:'+HATS[x].sa+'"></span>':'<img class="'+(HATS[x].slot==='a'?'acc':'hat')+'" src="'+HATS[x].img+'" alt="">').join('')+'</span>';
+const avHTML=(a,h,cls)=>'<span class="avw'+(cls?' '+cls:'')+'"><img'+(typeof a==='string'?' class="ph" src="'+a.replace(/"/g,'')+'"':' src="'+IMGS[(a|0)%IMGS.length]+'"')+' alt="">'+hatIds(h).sort((x,y)=>(HATS[x].slot==='a')-(HATS[y].slot==='a')).map(x=>HATS[x].sa!==undefined?'<span class="acc sa" style="--c:'+HATS[x].sa+'"></span>':'<img class="'+(HATS[x].slot==='a'?'acc':'hat')+'" src="'+HATS[x].img+'" alt="">').join('')+'</span>';
 const MEDALS=["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAAgCAYAAAAWl4iLAAABgklEQVR4Xu2VMU4DMRBFE7RCCmUkuigtJRWI5Bj0HIAzpM4ZOAA9x1gQVClpER0SJZFoQH+lvxnP/rFNoORLKyVr+81fe2Y8HhXUridfaspytR3nljZq0MLOLrdyfTvaBVRBBlEB9bCnu0kCV+MenoAt1MJOz9P4m8fd7jAI5lt4v8JDPczrcPbRvQJQwQ8wWAOFSzolFAKUX4ffPJ8OTGGCcgrgxfVt99htoLDGn0OjDsuK0Eifr0eDg0XG9I6V21ootsa7TrbCC5Mfbq66x4tOAfWuoSyYh/NTaBFsT1+lm3JKhY5/Aw0d56BQzunAMZIbWeChPj8hlct4Z3tIg/pG3qkuBiiKwor/kSmqmNgzkrbJ8mQQppuShXq3UNiEICyO8tRuiWpCYduE1P5a2e0L2ybF7hTdHF4Mnm30Vu3JXN51XsvnF3n3FUt6X8nLlFpMj7Pc+/e3cLzoWC3OAQeV99cqOt5X/+Be2XSjarLAqwrsq6umKrOHB6eqZPGu9BXfot7jxA1w/VgAAAAASUVORK5CYII=","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAAgCAYAAAAWl4iLAAABn0lEQVR4Xu2VP0oDQRTGjewJBFuLgNgI2uodtAi5gXX0BooewdTeIKTQO5g2go0IKWwFr7DybfzGN9+8mVkUOz8IZHZ3fu/N+zeDjYqubm5b75Pry/NBaWvjvbSw0fgktz8Y9IwkVgFV2Hx2H8FH49NoPZ89JPAIbKEWdniwH4GWT89hTSMKD2CFKkw13B12j+CAB+/ANaj1EEpDkcKj5MG6d+zJ5CxyeDq9i+DYYz2HGi9ZFDwlFDAIa/wIX72uJLGoorbd5FPPW4oQhMAaYIIRb3pNBbAnfKzH9pKoXnehcIlG3xlf17LG24NWwTgij+slsFSSWY8JtUDGF6rVuQtm8VsBChje5Y5vFZKHWKK8PKgtP4QG32nTYG0bp/maTMngUWmMIZ7Caj0zLuLOg0XbQSy3nBhn9RbKDiEmqBRThiM7hChtb53DKhvT7Ni0cPwv3BxJTCG9RbL31uPejnvXqY5f3lxGcVb8RsVZcbS1XWQvPt6z76see5tLQKoK/qn+wX8f4+rVBPWpAlUvsHZXn64sVgU89VoWz2qn+AQ4n+3q10mUogAAAABJRU5ErkJggg==","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAAgCAYAAAAWl4iLAAABi0lEQVR4Xu2VMU4DQQxFvStOgESH0gI9DbkFDVWuAYeAa1ClyS1CQw+0iA6JKyz6m3Vie75nViA6vjJFZjJvnG97ppOGhrvLgf2ku3/ualuP2KKDXd/Q/YPgsxM7pDh1hEbYZu3hZD3CHdhBLez81INfPw7f9ZDN2sH34AIaYVEXy90MAiDwEdyE2gghZlWA++ThdPa3bx99vA8rD8ceG7mI9DRZKkSqUMAwIMxpDl62RWLB7PezLFpEokD8VQwGh98a9SRax07YYBPFkhijFpkBtlDrtfpMoKPHRQRWCs2UQOvgCFV/rcexDI24xxaq2YfXGBWY1cEKRIRNEQpfMbAWy8/WPNZM4/Tj5REvGVUsL1vTWctPd4a3AiDbQUiO1rIV687Q5vklBGkNZ9lXv7NLSFW0d2aRtUqVXZsODiUvR6Hp8OpFb7U9W9C3Lmr59k7fvnrn/ULVS+jq+KSKfvr6TNebEbPNNaCqCf6p/sF/73H7zROZVQVRs8Cxu+Z0ZbUqUK+sZTHXquVvmgbBZZye2kQAAAAASUVORK5CYII="];
 const HC=()=>P.acc>=16?256+P.hat+(P.acc-16)*16:P.hat+P.acc*16;
 
 /* ---------- online leaderboard (soapyape.com only) ---------- */
 const LB=(function(){
   let on=false;try{on=/(^|\.)soapyape\.com$/i.test(location.hostname);}catch(e){}
-  const NK='meow-name-v1',IK='meow-pid-v1',SK='meow-name-skip-v1',AK='meow-avatar-v1';
+  const NK='meow-name-v1',IK='meow-pid-v1',SK='meow-name-skip-v1',AK='meow-avatar-v1',UK='meow-usepic-v1';
+  // Facebook Login (shared with the other SoapyApe games): /api/fb/me tells if it is set up and who is logged in
+  let FB={ready:false,loggedIn:false};
   const get=k=>{try{return localStorage.getItem(k)||'';}catch(e){return '';}};
   const put=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
   let pid=get(IK);
@@ -623,18 +626,23 @@ const LB=(function(){
     '.lbl li{display:grid;grid-template-columns:26px 28px 1fr auto;gap:8px;align-items:center;background:#fff;border:2px solid var(--paper-edge);border-radius:12px;padding:6px 10px;font-size:15px}'+
     '.lbtabs{display:flex;gap:6px;margin:6px 0}.lbtab{flex:1;font:inherit;font-size:14px;font-weight:700;padding:7px 4px;border-radius:10px;border:2px solid var(--paper-edge);background:#fff;color:inherit;cursor:pointer}.lbtab.on{background:#ffd84a}.lbl li.me{background:#fff2c9}.lbl li b img.md{height:26px;width:auto;display:block;image-rendering:pixelated}.lbl b{font-variant-numeric:tabular-nums}.lbl .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
     '.lbl .sc{font-size:13px;opacity:.85;white-space:nowrap}.lbname{width:100%;font:inherit;font-size:18px;padding:10px 12px;border-radius:14px;border:2px solid var(--paper-edge);margin:8px 0;text-align:center}'+
-    '.lbmsg{min-height:20px;margin:4px 0;font-size:14px}.avw{position:relative;display:inline-block;line-height:0}.avw img{width:100%;height:100%;image-rendering:pixelated;display:block}.avw .hat{position:absolute;left:-50%;bottom:0;top:auto;width:200%;height:300%;max-width:none;pointer-events:none}.avw .acc{position:absolute;left:-50%;bottom:0;top:auto;width:200%;height:200%;max-width:none;pointer-events:none}.lbav{width:28px;height:28px}.pl .avw{width:30px;height:30px}.selfpl .avw{width:42px;height:42px}'+
+    '.lbmsg{min-height:20px;margin:4px 0;font-size:14px}.avw{position:relative;display:inline-block;line-height:0}.avw img{width:100%;height:100%;image-rendering:pixelated;display:block}.avw img.ph{border-radius:50%;image-rendering:auto;object-fit:cover;box-shadow:0 0 0 2px #fff}.facepick{display:flex;gap:6px;justify-content:center;margin:4px 0 8px}.facepick .hb{font:inherit;font-size:14px;font-weight:700;padding:8px 14px;min-height:40px;border-radius:12px;border:2px solid var(--paper-edge);background:#fff;color:inherit;cursor:pointer}.facepick .hb.on{background:#ffd84a;border-color:#e0a800}.btn.fbb{background:#1877f2;color:#fff;border-bottom-color:#0f5bc4;width:100%;margin:4px 0 2px}.btns.fbx{margin-top:4px}.btns.fbx .btn{font-size:14px;padding:6px 12px}.avw .hat{position:absolute;left:-50%;bottom:0;top:auto;width:200%;height:300%;max-width:none;pointer-events:none}.avw .acc{position:absolute;left:-50%;bottom:0;top:auto;width:200%;height:200%;max-width:none;pointer-events:none}.lbav{width:28px;height:28px}.pl .avw{width:30px;height:30px}.selfpl .avw{width:42px;height:42px}'+
     '.avpick{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;width:100%}.avb{border:2px solid var(--paper-edge);background:#fff;border-radius:12px;padding:3px;cursor:pointer;line-height:0}.avb img{width:100%;image-rendering:pixelated}.avb.on{border-color:var(--accent);background:#fff2c9;box-shadow:0 0 0 2px var(--accent)}'+
     '.pl{position:absolute;z-index:4;display:flex;flex-direction:column;align-items:center;gap:1px;pointer-events:none}.pl .avw{filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}.pl i{font-style:normal;font-weight:700;font-size:11px;line-height:1.2;max-width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(255,255,255,.92);color:#1d2f55;border-radius:5px;padding:1px 5px;box-shadow:0 1px 2px rgba(0,0,0,.3)}.pl.me i{background:#ffe36b}';
   document.head.appendChild(st);
-  const name=()=>get(NK);
+  const name=()=>FB.loggedIn?FB.name:get(NK);
   const avatar=()=>{const a=parseInt(get(AK),10);return a>=0&&a<IMGS.length?a:0;};
+  const canPic=()=>!!(FB.loggedIn&&FB.pic);
+  const usePic=()=>canPic()&&get(UK)==='1';
+  const face=()=>usePic()?FB.pic:avatar();      // what this player looks like: the cat, or the Facebook photo
+  const picOf=r=>/^[A-Za-z0-9_-]{8,40}$/.test((r&&r.pic)||'')?'/api/fb/pic/'+r.pic:null;
+  const sig=(nm,av)=>{const m=mine();return [nm,m.level,m.stars,m.combo,av,HC(),usePic()?1:0,FB.loggedIn?1:0].join('|');};
   let lastSent='';
   function tellParent(){try{if(window.parent&&window.parent!==window)window.parent.postMessage({type:'lb-refresh'},location.origin);}catch(e){}}
   function send(nm,av){
     const m=mine();if(av==null)av=avatar();
-    return fetch('/api/scores',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:pid,name:nm,level:m.level,stars:m.stars,combo:m.combo,avatar:av,hat:HC()})})
-      .then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>{if(!ok)throw j;lastSent=nm+'|'+m.level+'|'+m.stars+'|'+m.combo+'|'+av+'|'+HC();playersAt=0;tellParent();celebrate(j);return j;});
+    return fetch('/api/scores',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:pid,name:nm,level:m.level,stars:m.stars,combo:m.combo,avatar:av,hat:HC(),usePic:usePic()})})
+      .then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>{if(!ok)throw j;lastSent=sig(name(),av);playersAt=0;tellParent();celebrate(j);return j;});
   }
   // #1 on a board after improving it -> "World New Record!"
   function celebrate(j){
@@ -650,35 +658,62 @@ const LB=(function(){
   // silent background sync after the player has set a name
   function sync(){
     if(!on||!name())return;
-    const m=mine();if(lastSent===name()+'|'+m.level+'|'+m.stars+'|'+m.combo+'|'+avatar()+'|'+HC())return;
+    if(lastSent===sig(name(),avatar()))return;
     send(name()).catch(()=>{});
   }
+  function fbLogin(){
+    // Facebook's login page opens in the whole tab, then comes back to this game
+    let back='/play/cozy-cat-combo/';try{back=top.location.pathname;}catch(e){}
+    const to='/api/fb/start?return='+encodeURIComponent(back);
+    try{top.location.href=to;}catch(e){location.href=to;}
+  }
+  const fbPost=(path,body)=>fetch(path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body||{})}).then(r=>r.json().then(j=>{if(!r.ok)throw j;return j;}));
+  function afterFb(){playersAt=0;lastSent='';try{renderHome();}catch(e){}tellParent();}
   function nameForm(opts){
     opts=opts||{};
-    const first=!!opts.first;
-    let sel=opts.av!=null?opts.av:avatar();
+    const first=!!opts.first,fb=FB.loggedIn;
+    let sel=opts.av!=null?opts.av:avatar(),up=opts.up!=null?opts.up:usePic();
+    const typed=()=>{const i=document.getElementById('lbName');return i?i.value:'';};
+    const again=extra=>nameForm(Object.assign({},opts,{av:sel,up,nm:typed(),err:'',delArm:false},extra||{}));
     const pick={};IMGS.forEach((_,k)=>{pick['av'+k]=()=>{sel=k;document.querySelectorAll('.avb').forEach((b,j)=>b.classList.toggle('on',j===k));};});
-    openModal('<h2>'+(first?'ตั้งชื่อเล่นก่อนเล่น':'ชื่อบนตารางอันดับ')+'</h2>'+
-      '<p class="minfo2">ชื่อจะแสดงบนตารางอันดับของเว็บ พร้อมด่านที่คุณเล่นถึง และอัปเดตให้อัตโนมัติ</p>'+
+    const fbTop=fb?'<p class="minfo2">เข้าสู่ระบบด้วย Facebook ในชื่อ <b>'+esc(FB.fbname)+'</b><br>เซฟเกมเก็บบนคลาวด์แล้ว เล่นต่อได้ทุกเครื่อง</p>'
+      :FB.ready?'<button type="button" class="btn fbb" data-act="fb">เข้าสู่ระบบด้วย Facebook</button><p class="minfo2" style="margin:2px 0 8px">ขึ้นอันดับพร้อมรูป และเล่นต่อได้ทุกเครื่อง · หรือตั้งชื่อเล่นด้านล่าง</p>':'';
+    const faces=canPic()?'<p class="minfo2" style="margin:2px 0">รูปบนตารางอันดับ</p><div class="facepick"><button type="button" class="hb'+(up?'':' on')+'" data-act="face0">แมวของฉัน</button><button type="button" class="hb'+(up?' on':'')+'" data-act="face1">รูป Facebook</button></div>':'';
+    const val=opts.nm!=null?opts.nm:(fb?(FB.nick||FB.fbname):name());
+    openModal('<h2>'+(first?'ตั้งชื่อเล่นก่อนเล่น':'ชื่อบนตารางอันดับ')+'</h2>'+fbTop+
+      '<p class="minfo2">ชื่อจะแสดงบนตารางอันดับของเว็บ พร้อมด่านที่คุณเล่นถึง และอัปเดตให้อัตโนมัติ</p>'+faces+
       '<p class="minfo2" style="margin:2px 0">เลือกแมวของคุณ</p><div class="avpick">'+IMGS.map((im,k)=>'<button type="button" class="avb'+(k===sel?' on':'')+'" data-act="av'+k+'" aria-label="แมวแบบที่ '+(k+1)+'"><img src="'+im+'" alt=""></button>').join('')+'</div>'+
-      '<input class="lbname" id="lbName" maxlength="16" autocomplete="nickname" placeholder="ชื่อเล่น (ไม่เกิน 16 ตัวอักษร)" value="'+esc(name())+'">'+
+      '<input class="lbname" id="lbName" maxlength="16" autocomplete="nickname" placeholder="ชื่อเล่น (ไม่เกิน 16 ตัวอักษร)" value="'+esc(val)+'">'+
       '<p class="lbmsg" id="lbMsg">'+(opts.err?esc(opts.err):'อย่าใส่ข้อมูลส่วนตัว เพราะทุกคนเห็นชื่อนี้')+'</p>'+
       '<div class="btns"><button type="button" class="btn" data-act="go">'+(first?'เริ่มเล่น':'บันทึก')+'</button>'+
-      '<button type="button" class="btn ghost" data-act="skip">'+(first?'ข้าม (ไม่ขึ้นอันดับ)':'ยกเลิก')+'</button></div>',
+      '<button type="button" class="btn ghost" data-act="skip">'+(first?'ข้าม (ไม่ขึ้นอันดับ)':'ยกเลิก')+'</button></div>'+
+      (fb?'<div class="btns fbx"><button type="button" class="btn ghost" data-act="fbout">ออกจากระบบ</button><button type="button" class="btn ghost" data-act="fbdel">'+(opts.delArm?'กดอีกครั้งเพื่อยืนยันการลบ':'ลบข้อมูล Facebook')+'</button></div>':''),
       {go:()=>{
-        const inp=document.getElementById('lbName');const nm=(inp?inp.value:'').trim();
-        if(!nm){nameForm({first,err:ERR.bad_name,done:opts.done,av:sel});return;}
+        const nm=typed().trim();
+        if(!nm){again({err:ERR.bad_name});return;}
         const msg=document.getElementById('lbMsg');if(msg)msg.textContent='กำลังบันทึก...';
-        send(nm,sel).then(()=>{put(NK,nm);put(AK,String(sel));put(SK,'');closeModal();if(opts.done)opts.done();})
-          .catch(e=>{nameForm({first,err:ERR[e&&e.error]||ERR.network,done:opts.done,av:sel});});
-      },...pick,skip:()=>{if(first)put(SK,'1');closeModal();if(opts.done)opts.done();}});
-    setTimeout(()=>{const i=document.getElementById('lbName');if(i)i.focus({preventScroll:true});},50);
+        // logged in: the name lives with the Facebook login (one name for every SoapyApe game)
+        const pre=fb?fbPost('/api/fb/me',{nick:nm===FB.fbname?'':nm,showPic:FB.showPic}).then(j=>{FB=j;}):Promise.resolve();
+        pre.then(()=>{put(AK,String(sel));put(UK,up?'1':'0');return send(fb?'':nm,sel);})
+          .then(()=>{if(!fb)put(NK,nm);put(SK,'');closeModal();afterFb();if(opts.done)opts.done();})
+          .catch(e=>{again({err:ERR[e&&e.error]||ERR.network});});
+      },...pick,
+      skip:()=>{if(first)put(SK,'1');closeModal();if(opts.done)opts.done();},
+      fb:fbLogin,
+      face0:()=>{up=false;again();},
+      face1:()=>{up=true;again();},
+      fbout:()=>{fbPost('/api/fb/logout').then(()=>{FB={ready:FB.ready,loggedIn:false};CLOUD.stop();afterFb();again({err:'ออกจากระบบแล้ว เกมยังเซฟไว้ในเครื่องนี้'});}).catch(()=>again({err:ERR.network}));},
+      fbdel:()=>{
+        if(!opts.delArm){again({delArm:true,err:'จะลบชื่อ รูป อันดับ และเซฟบนคลาวด์ที่ผูกกับ Facebook ออกจากเว็บ (เซฟในเครื่องนี้ยังอยู่)'});return;}
+        fbPost('/api/fb/delete').then(()=>{FB={ready:FB.ready,loggedIn:false};CLOUD.stop();afterFb();again({err:'ลบข้อมูล Facebook ของคุณแล้ว'});}).catch(()=>again({err:ERR.network}));
+      }});
+    setTimeout(()=>{const i=document.getElementById('lbName');if(i&&!fb)i.focus({preventScroll:true});},50);
   }
   function list(d,board){
     board=board||'level';
     const key={level:'level',stars:'stars',combo:'combo'}[board];
     const txt=r=>board==='stars'?'★ '+r.stars:board==='combo'?'คอมโบ ×'+r.combo:'ด่าน '+r.level;
-    const rows=(d.top||[]).map((r,i)=>'<li'+(r.mine?' class="me"':'')+'><b>'+(i<3?'<img class="md" src="'+MEDALS[i]+'" alt="'+(i+1)+'">':(i+1))+'</b>'+avHTML(r.avatar,r.hat,'lbav')+'<span class="nm">'+esc(r.name)+'</span><span class="sc">'+txt(r)+'</span></li>').join('');
+    const rows=(d.top||[]).map((r,i)=>'<li'+(r.mine?' class="me"':'')+'><b>'+(i<3?'<img class="md" src="'+MEDALS[i]+'" alt="'+(i+1)+'">':(i+1))+'</b>'+avHTML(picOf(r)||r.avatar,r.hat,'lbav')+'<span class="nm">'+esc(r.name)+'</span><span class="sc">'+txt(r)+'</span></li>').join('');
     const me=d.me,rk=me?(board==='stars'?me.rankStars:board==='combo'?me.rankCombo:me.rank):null;
     const tabs=[['level','ด่านไกลสุด'],['stars','ดาวรวม'],['combo','คอมโบ']].map(t=>'<button type="button" class="lbtab'+(t[0]===board?' on':'')+'" data-act="tab_'+t[0]+'">'+t[1]+'</button>').join('');
     const act={name:()=>nameForm({done:()=>open(board)}),close:closeModal};
@@ -716,9 +751,81 @@ const LB=(function(){
     const ref=document.getElementById('mSet');if(ref&&ref.parentNode)ref.parentNode.insertBefore(b,ref);
     b.addEventListener('click',()=>open('level'));
     setTimeout(sync,1500);
+    fetch('/api/fb/me',{cache:'no-store'}).then(r=>r.json()).then(j=>{
+      FB=j||FB;
+      if(FB.loggedIn){afterFb();sync();CLOUD.start();}
+    }).catch(()=>{});
   }
   const setAvatar=k=>{put(AK,String(k));playersAt=0;};
-  return {on,open,sync,gate,players,avatar,name,setAvatar,celebrate};
+  const setUsePic=v=>{put(UK,v?'1':'0');playersAt=0;};
+  return {on,open,sync,gate,players,avatar,name,setAvatar,celebrate,face,usePic,setUsePic,canPic,picOf,fbLogin};
+})();
+
+/* ---------- cloud save (players logged in with Facebook) ----------
+   On login: fetch the cloud save and merge it with this browser's save (furthest level, best stars per
+   level, every hat owned, best combo; coins, bag and outfit from whichever save got further; settings
+   stay per device). If the merge adds anything here, it is written and the game reloads once to use it.
+   After that every persist() uploads, at most once every few seconds, and once more when the page closes. */
+const CLOUD=(function(){
+  const API='/api/save?game=cozy-cat-combo',RL='meow-cloud-reload',MSG='meow-cloud-msg';
+  let on=false,timer=0,dirty=false;
+  const ss=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v);}catch(e){return null;}};
+  const starSum=s=>{let n=0;for(const k in (s&&s.stars)||{})n+=(s.stars[k]|0);return n;};
+  const rank=s=>[(s&&s.lvl)|0,starSum(s),(s&&s.fish)|0];
+  const ahead=(a,b)=>{const x=rank(a),y=rank(b);for(let i=0;i<3;i++)if(x[i]!==y[i])return x[i]>y[i];return false;};
+  function merge(loc,cl){
+    const base=ahead(cl,loc)?cl:loc,other=base===cl?loc:cl;
+    const m=JSON.parse(JSON.stringify(base));
+    m.lvl=Math.max(loc.lvl|0,cl.lvl|0,1);
+    m.stars=Object.assign({},m.stars||{});
+    for(const k in (other.stars||{}))m.stars[k]=Math.max(m.stars[k]|0,other.stars[k]|0);
+    m.hats=[...new Set([...(base.hats||[]),...(other.hats||[])])];
+    m.bestCombo=Math.max(loc.bestCombo|0,cl.bestCombo|0);
+    m.set=loc.set;
+    return m;
+  }
+  // the same progress (what the merge can change)
+  const same=(a,b)=>{
+    if(rank(a).join()!==rank(b).join()||(a.bestCombo|0)!==(b.bestCombo|0))return false;
+    const ha=[...(a.hats||[])].sort().join(),hb=[...(b.hats||[])].sort().join();if(ha!==hb)return false;
+    const ks=new Set([...Object.keys(a.stars||{}),...Object.keys(b.stars||{})]);
+    for(const k of ks)if((a.stars&&a.stars[k]|0)!==(b.stars&&b.stars[k]|0))return false;
+    return true;
+  };
+  function upload(){
+    clearTimeout(timer);dirty=false;
+    if(!on)return;
+    fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({data:P})}).catch(()=>{dirty=true;});
+  }
+  function mark(){if(!on)return;dirty=true;clearTimeout(timer);timer=setTimeout(upload,6000);}
+  function flush(){
+    if(!on||!dirty)return;dirty=false;clearTimeout(timer);
+    try{navigator.sendBeacon(API,new Blob([JSON.stringify({data:P})],{type:'text/plain'}));}catch(e){}
+  }
+  addEventListener('pagehide',flush);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();});
+  function start(){
+    if(on)return;
+    fetch(API,{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{
+      const cl=j&&j.save&&j.save.data;
+      on=true;cloudDirty=mark;
+      if(!cl){upload();return;}
+      const m=merge(P,cl);
+      if(same(m,P)){
+        ss(RL,null);
+        if(ss(MSG)){ss(MSG,null);setTimeout(()=>stoast('โหลดเซฟจากคลาวด์แล้ว'),400);}
+        if(!same(m,cl)||(P.fish|0)!==(cl.fish|0))upload();
+        return;
+      }
+      // the cloud has progress this browser lacks: keep the merge and restart the game once with it
+      if(ss(RL)){upload();return;}
+      try{localStorage.setItem(KEY,JSON.stringify(m));}catch(e){return;}
+      on=false;cloudDirty=null;ss(RL,'1');ss(MSG,'1');
+      location.reload();
+    }).catch(()=>{});
+  }
+  function stop(){flush();on=false;cloudDirty=null;clearTimeout(timer);}
+  return {start,stop};
 })();
 
 /* ---------- sound ---------- */
@@ -2428,7 +2535,7 @@ function renderHome(){
       const im=new Image();im.src=src;im.alt='';im.style.animationDelay=(i*.18)+'s';box.appendChild(im);
     });
   }
-  $('homeAv').innerHTML=avHTML(LB.avatar(),HC());
+  $('homeAv').innerHTML=avHTML(LB.face(),HC());
   const cur=Math.min(P.lvl,LEVELS);
   $('mInfo').textContent=P.lvl>1?'เล่นถึงด่าน '+cur+' · ปลา '+fmt(P.fish):'ผจญภัยด่านแรกกันเลย';
 }
@@ -2453,7 +2560,7 @@ function drawPlayers(){
   LB.players(list=>{
     cv.querySelectorAll('.pl').forEach(e=>e.remove());
     const by={};
-    (list||[]).forEach(x=>{const l=Math.min(LEVELS,x.level|0);if(l<1)return;const a=by[l]=by[l]||[];if(a.length<3)a.push({n:x.name,a:x.avatar|0,h:x.hat|0});});
+    (list||[]).forEach(x=>{const l=Math.min(LEVELS,x.level|0);if(l<1)return;const a=by[l]=by[l]||[];if(a.length<3)a.push({n:x.name,a:LB.picOf(x)||(x.avatar|0),h:x.hat|0});});
     let h='';
     for(const l in by){
       const q=mapPts[l-1];if(!q)continue;
@@ -2503,7 +2610,7 @@ function renderMap(){
     if(st!=='lock'&&st!=='cur')h+='<div class="nstars" style="left:'+x+'px;top:'+(y+(st==='cur'?34:31))+'px">'+[0,1,2].map(k=>STAR(k<n)).join('')+'</div>';
   }
   {const nm=LB.name();
-    h+='<div class="selfpl" style="left:'+pts[cur-1][0]+'px;top:'+pts[cur-1][1]+'px">'+(nm?'<i style="margin-bottom:'+Math.round(Math.max(0,...hatIds(HC()).map(x=>HATS[x].lift))*42/32)+'px">'+nm.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</i>':'')+avHTML(LB.avatar(),HC())+'</div>';}
+    h+='<div class="selfpl" style="left:'+pts[cur-1][0]+'px;top:'+pts[cur-1][1]+'px">'+(nm?'<i style="margin-bottom:'+Math.round(Math.max(0,...hatIds(HC()).map(x=>HATS[x].lift))*42/32)+'px">'+nm.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</i>':'')+avHTML(LB.face(),HC())+'</div>';}
   cv.innerHTML=h;
   mapPts=pts;mapW=W;
   drawPlayers();
@@ -2576,14 +2683,14 @@ function openSettings(){
 /* ---------- dress up: choose cat + hats ---------- */
 function openDress(msg){
   const owned=h=>P.hats.indexOf(h)>=0;
-  const av=LB.avatar();
+  const av=LB.avatar(),fc=LB.face();
   const own=ids=>ids.concat(P.hats.filter(h=>HATS[h].ns&&ids===HAT_ORDER===(HATS[h].slot==='h')));
   const sect=(title,slot,order,none)=>'<p class="minfo2" style="margin-top:6px">'+title+'</p>'+[0,...order].map(h=>{
     const has=h===0||owned(h),worn=P[slot]===h;
     const btn=worn?'<button type="button" class="hb on" disabled>กำลังใช้งาน</button>'
       :has?'<button type="button" class="hb" data-act="'+(h?'wear'+h:'wear0'+slot)+'">'+(h?'ใส่':'ถอด')+'</button>'
       :'<button type="button" class="hb'+(P.fish<HATS[h].price?' off':'')+'" data-act="buy'+h+'">'+ICON.fish.replace('<svg','<svg style="width:16px;height:16px;vertical-align:-3px"')+' '+fmt(HATS[h].price)+'</button>';
-    const pv=h?avHTML(av,h>=16?256+(h-16)*16:h):avHTML(av,0);
+    const pv=h?avHTML(fc,h>=16?256+(h-16)*16:h):avHTML(fc,0);
     return '<div class="hrow'+(worn?' worn':'')+'">'+pv+'<b>'+(h?HATS[h].name:none)+'<small>'+(h===0?'':has?'เป็นของคุณแล้ว':'ราคา '+fmt(HATS[h].price)+' ปลา')+'</small></b>'+btn+'</div>';
   }).join('');
   const acts={close:closeModal};
@@ -2597,11 +2704,14 @@ function openDress(msg){
       P.fish-=HATS[h].price;P.hats.push(h);P[slot]=h;persist();freeSound();refresh('ซื้อ'+HATS[h].name+'แล้ว ใส่ให้เลย!');
     };
   });
+  acts.face0=()=>{LB.setUsePic(false);refresh();};
+  acts.face1=()=>{LB.setUsePic(true);refresh();};
   acts.wear0hat=()=>{P.hat=0;persist();refresh();};
   acts.wear0acc=()=>{P.acc=0;persist();refresh();};
-  openModal('<h2>แต่งตัว</h2><div class="dpv">'+avHTML(av,HC())+'</div>'+
+  openModal('<h2>แต่งตัว</h2><div class="dpv">'+avHTML(fc,HC())+'</div>'+
     '<div class="wallet" style="justify-content:center;display:flex;gap:6px;align-items:center"><span class="ri" style="width:24px;height:24px">'+ICON.fish+'</span><b>'+fmt(P.fish)+'</b></div>'+
     (msg?'<p class="minfo2"><b>'+msg+'</b></p>':'')+
+    (LB.canPic()?'<p class="minfo2">รูปของคุณ (หมวกและของแต่งตัวใส่ได้ทั้งสองแบบ)</p><div class="facepick"><button type="button" class="hb'+(LB.usePic()?'':' on')+'" data-act="face0">แมวของฉัน</button><button type="button" class="hb'+(LB.usePic()?' on':'')+'" data-act="face1">รูป Facebook</button></div>':'')+
     '<p class="minfo2">เลือกแมวของคุณ</p><div class="avpick">'+IMGS.map((im,k)=>'<button type="button" class="avb'+(k===av?' on':'')+'" data-act="cat'+k+'" aria-label="แมวแบบที่ '+(k+1)+'"><img src="'+im+'" alt=""></button>').join('')+'</div>'+
     sect('หมวก (ใส่ได้ 1 ชิ้น)','hat',own(HAT_ORDER),'ไม่ใส่หมวก')+sect('ของแต่งตัว (ใส่ได้ 1 ชิ้น)','acc',own(ACC_ORDER),'ไม่ใส่ของแต่งตัว')+
     '<div class="btns"><button type="button" class="btn" data-act="close">เสร็จ</button></div>',acts);

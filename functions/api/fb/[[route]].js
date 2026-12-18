@@ -124,8 +124,12 @@ async function updateMe(request, env) {
   await env.DB.prepare('UPDATE fb_players SET nick = ?2, show_pic = ?3, updated = ?4 WHERE fbid = ?1').bind(p.fbid, nick, show, now).run();
   const q = { ...p, nick, show_pic: show, updated: now };
   // keep the leaderboards in step right away
-  for (const t of PIC_TABLES) {
-    try { await env.DB.prepare(`UPDATE ${t} SET name = ?2, pic = ?3 WHERE id = ?1`).bind('f_' + p.pkey, displayName(q), show ? p.pkey : '').run(); } catch (e) { /* table not created yet */ }
+  for (const { t, follow } of PIC_TABLES) {
+    const pic = follow ? (show ? p.pkey : '') : null;   // null: keep the game's own choice unless the picture is now hidden
+    try {
+      if (pic !== null) await env.DB.prepare(`UPDATE ${t} SET name = ?2, pic = ?3 WHERE id = ?1`).bind('f_' + p.pkey, displayName(q), pic).run();
+      else await env.DB.prepare(`UPDATE ${t} SET name = ?2${show ? '' : ", pic = ''"} WHERE id = ?1`).bind('f_' + p.pkey, displayName(q)).run();
+    } catch (e) { /* table not created yet */ }
   }
   return json(meOut(q, env));
 }

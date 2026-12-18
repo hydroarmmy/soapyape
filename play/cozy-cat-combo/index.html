@@ -36,7 +36,9 @@
     .board ol{list-style:none;margin:0;padding:0;display:grid;gap:16px;counter-reset:r;max-height:calc(100dvh - 400px);overflow:auto}
     .board li{display:grid;grid-template-columns:30px 24px 1fr auto;gap:6px;align-items:center;font-family:'Pixelify Sans','Noto Sans Thai',monospace;font-size:19px;line-height:1.35}
     .board li.me{background:#ffe9a8;border-radius:4px}
-    .board li .n{opacity:.7}.board li .av{position:relative;width:24px;height:24px;display:block}.board li .av img{position:absolute;left:0;top:0;width:24px;height:24px;image-rendering:pixelated}.board li .av img.hat{left:-50%;top:auto;bottom:0;width:200%;height:300%;max-width:none}.board li .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .board li .n{opacity:.7}.board li .av{position:relative;width:24px;height:24px;display:block}.board li .av img{position:absolute;left:0;top:0;width:24px;height:24px;image-rendering:pixelated}.board li .av img.hat{left:-50%;top:auto;bottom:0;width:200%;height:300%;max-width:none}.board li .av img.ph{border-radius:50%;image-rendering:auto;object-fit:cover;box-shadow:0 0 0 2px #fff}
+    .fb{display:none;margin-top:12px;border:0;border-radius:14px;background:#1877f2;border-bottom:4px solid #0f5bc4;color:#fff;font:700 15px 'Noto Sans Thai',sans-serif;padding:9px 14px;text-decoration:none}.fb.on{display:inline-block}
+    .who{display:none;margin:8px 0 0;font-size:14px}.who.on{display:block}.board li .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .board li .lv{font-size:15px;opacity:.85;white-space:nowrap}
     .board li .n img.md{height:28px;width:auto;display:block;image-rendering:pixelated;opacity:1}.side2 .board li .n img.md{height:24px}.board.big li .n img.md{height:40px}
     .board.big ol{gap:22px;max-height:calc(100dvh - 400px)}
@@ -79,6 +81,8 @@
       <div class="tabs" id="boardTabs"><button type="button" data-b="level" class="on">ด่านไกลสุด</button><button type="button" data-b="stars">ดาวรวม</button><button type="button" data-b="combo">คอมโบ</button></div>
       <ol id="boardList"><li><span class="n"></span><span></span><span class="nm">...</span><span class="lv"></span></li></ol>
     </div>
+    <a class="fb" id="fbLogin" href="/api/fb/start?return=/play/cozy-cat-combo/">เข้าสู่ระบบด้วย Facebook</a>
+    <p class="who" id="fbWho"></p>
   </div>
   <div class="side2" id="side2" hidden>
     <div class="board" aria-live="polite">
@@ -90,7 +94,7 @@
     <iframe src="game/index.html" title="Cozy Cat Combo" allow="autoplay; fullscreen" allowfullscreen></iframe>
   </div>
   <div class="tips">
-    <p>Progress is saved in this browser. · ความคืบหน้าบันทึกไว้ในเบราว์เซอร์นี้</p>
+    <p>Progress is saved in this browser, or in the cloud when you log in with Facebook. · ความคืบหน้าบันทึกไว้ในเบราว์เซอร์นี้ หรือบนคลาวด์เมื่อเข้าสู่ระบบด้วย Facebook</p>
   </div>
   <script>
   (function(){
@@ -104,7 +108,7 @@
       function hatImgs(c){c=c|0;var big=c>=256,b=big?c-256:c,o=[],a=[b%16,Math.floor(b/16)%16+(big?16:0)],i,x;for(i=0;i<2;i++){x=a[i];if(x<1||x>19||(x>15&&x<16)||(i&&x===a[0]))continue;var sa=x>=6&&x<=10?x-6:x>=16?x-11:-1;o.push(sa>=0?'<i class="sa" style="--c:'+sa+'"></i>':x===15?'<img class="acc" src="game/acc/'+x+'.png?v=3" alt="">':'<img class="hat" src="game/hats/'+x+'.png?v=3" alt="">');}return o.join('');}
       function row(r,i){
         var me=!!r.mine;
-        return '<li'+(me?' class="me"':'')+'><span class="n">'+(i<3?'<img class="md" src="game/medal/'+(i+1)+'.png?v=1" alt="'+(i+1)+'">':(i+1)+'.')+'</span><span class="av"><img src="game/cats/'+((r.avatar|0)%11)+'.png" alt="">'+hatImgs(r.hat)+'</span><span class="nm">'+esc(r.name)+'</span><span class="lv">'+(board==='stars'?'★ '+r.stars:board==='combo'?'คอมโบ ×'+r.combo:'ด่าน '+r.level)+'</span></li>';
+        return '<li'+(me?' class="me"':'')+'><span class="n">'+(i<3?'<img class="md" src="game/medal/'+(i+1)+'.png?v=1" alt="'+(i+1)+'">':(i+1)+'.')+'</span><span class="av">'+(/^[A-Za-z0-9_-]{8,40}$/.test(r.pic||'')?'<img class="ph" src="/api/fb/pic/'+r.pic+'" alt="" loading="lazy">':'<img src="game/cats/'+((r.avatar|0)%11)+'.png" alt="">')+hatImgs(r.hat)+'</span><span class="nm">'+esc(r.name)+'</span><span class="lv">'+(board==='stars'?'★ '+r.stars:board==='combo'?'คอมโบ ×'+r.combo:'ด่าน '+r.level)+'</span></li>';
       }
       list.innerHTML=top.slice(0,10).map(row).join('');
       var rest=top.slice(10,30);
@@ -121,7 +125,17 @@
       if(ev.origin===location.origin&&ev.data&&ev.data.type==='lb-refresh'){try{pid=localStorage.getItem('meow-pid-v1')||pid;}catch(e){}load();}
     });
     document.getElementById('boardTabs').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;board=b.getAttribute('data-b');load();});
-    load();setInterval(load,60000);
+    // Facebook Login: shown once the site is set up and nobody is logged in; the game itself has the same button
+    function who(){
+      fetch('/api/fb/me',{cache:'no-store'}).then(function(r){return r.json();}).then(function(m){
+        var b=document.getElementById('fbLogin'),w=document.getElementById('fbWho');
+        b.classList.toggle('on',!!(m&&m.ready&&!m.loggedIn));
+        w.classList.toggle('on',!!(m&&m.loggedIn));
+        if(m&&m.loggedIn)w.textContent='เข้าสู่ระบบในชื่อ '+m.name+' · เซฟเกมเก็บบนคลาวด์';
+      }).catch(function(){});
+    }
+    window.addEventListener('message',function(ev){if(ev.origin===location.origin&&ev.data&&ev.data.type==='lb-refresh')who();});
+    load();who();setInterval(load,60000);
   })();
   </script>
 </body>

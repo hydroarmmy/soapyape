@@ -5,14 +5,14 @@
 //   GET  /api/scores?game=<game>&id=<player id>   -> { top: [...20], me }
 //   POST /api/scores?game=<game>  { id, name, level, <tie> }
 //
-// game = "cozy-cat-combo" (default, table `scores`, tie-break = stars)
+// game = "cozy-cat-combo" (default, table `scores`, tie-break = stars; Facebook players may show their photo)
 //      | "number-garden"  (table `scores_ng`, tie-break = score = best single-level score)
 //      | "cozy-cat-nap"   (table `scores_cn`, level always 1, ranked by best score)
 
 import { sessionPlayer, displayName, scoreId } from '../_lib/fb.js';
 
 const GAMES = {
-  'cozy-cat-combo': { table: 'scores', tie: 'stars', maxLevel: 180, tieMax: (level) => level * 3, avatars: 11, hats: 512 },
+  'cozy-cat-combo': { table: 'scores', tie: 'stars', maxLevel: 180, tieMax: (level) => level * 3, avatars: 11, hats: 512, pics: true },
   'number-garden': { table: 'scores_ng', tie: 'score', maxLevel: 500, tieMax: () => 10000000 },
   // endless game, no levels: level is always 1, so the board is ranked by best score
   // pics: players logged in with Facebook play under their own id ('f_' + key) and may show their picture
@@ -107,7 +107,7 @@ export async function onRequestGet({ request, env }) {
     let id = (url.searchParams.get('id') || '').slice(0, 64);
     const { table: t, tie } = cfg;
     if (cfg.pics) { const fp = await sessionPlayer(request, env); if (fp) id = scoreId(fp); }
-    const av = cfg.avatars ? ', avatar, hat, combo' : cfg.pics ? ', pic' : '';
+    const av = (cfg.avatars ? ', avatar, hat, combo' : '') + (cfg.pics ? ', pic' : '');
     const board = cfg.avatars ? (url.searchParams.get('board') || 'level') : 'level';
     let where = '';
     let order = `level DESC, ${tie} DESC, updated ASC`;
@@ -214,7 +214,8 @@ export async function onRequestPost({ request, env }) {
         }
       }
     }
-    if (cfg.pics) await env.DB.prepare(`UPDATE ${t} SET pic = ?2 WHERE id = ?1`).bind(id, fp && fp.show_pic ? fp.pkey : '').run();
+    // picture on the board: only for a logged-in player who shows it, and whose game asks for it (usePic false = the cat)
+    if (cfg.pics) await env.DB.prepare(`UPDATE ${t} SET pic = ?2 WHERE id = ?1`).bind(id, fp && fp.show_pic && body.usePic !== false ? fp.pkey : '').run();
     const row = await env.DB.prepare(`SELECT name, level, ${tie}, updated${cfg.avatars ? ', avatar, hat, combo' : ''} FROM ${t} WHERE id = ?1`).bind(id).first();
     return json({ ok: true, me: meOf(cfg, row, await ranksOf(env.DB, cfg, row)), up });
   } catch (e) {
