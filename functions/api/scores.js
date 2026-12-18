@@ -7,10 +7,13 @@
 //
 // game = "cozy-cat-combo" (default, table `scores`, tie-break = stars)
 //      | "number-garden"  (table `scores_ng`, tie-break = score = best single-level score)
+//      | "cozy-cat-nap"   (table `scores_cn`, level always 1, ranked by best score)
 
 const GAMES = {
   'cozy-cat-combo': { table: 'scores', tie: 'stars', maxLevel: 180, tieMax: (level) => level * 3, avatars: 11, hats: 512 },
   'number-garden': { table: 'scores_ng', tie: 'score', maxLevel: 500, tieMax: () => 10000000 },
+  // endless game, no levels: level is always 1, so the board is ranked by best score
+  'cozy-cat-nap': { table: 'scores_cn', tie: 'score', maxLevel: 1, tieMax: () => 10000000 },
 };
 
 const BAD = /(fuck|shit|bitch|cunt|dick|porn|nazi|rape|เหี้ย|ควย|หี|เย็ด|สัส|ไอ้สัตว์|อีดอก|แม่ง|พ่อมึง|แม่มึง|ชาติหมา|http|www\.|\.com|\.net|\.th|line\s*id|@)/i;

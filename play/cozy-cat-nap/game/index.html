@@ -46,6 +46,13 @@ h1{margin:0;font:700 clamp(26px,7.4vw,38px)/1.05 'Pixelify Sans',Mali,sans-serif
 .card h2{margin:0 0 4px;font-size:24px;line-height:1.2}
 .card .big{font:700 48px/1 'Pixelify Sans',monospace;color:var(--accent);margin:8px 0 2px}
 .card p{margin:0 0 14px;color:var(--soft)}
+.card p#lbmsg{margin:0 0 8px;font-size:14px;line-height:1.4}
+#lb{margin:0 0 10px}
+#lbform{display:flex;gap:6px;margin:0 0 4px}
+#lbname{flex:1;font:inherit;font-size:16px;padding:8px 10px;border-radius:12px;border:2px solid var(--edge);background:#fff;color:#5b3417;min-height:44px;width:100%}
+#lbname:focus-visible{outline:3px solid var(--accent)}
+.lbgo{border:0;border-radius:12px;background:#e2507a;border-bottom:4px solid #a8304f;color:#fff;font-weight:700;padding:0 14px;min-height:44px;white-space:nowrap}
+#lbchange{min-height:32px;font-size:13px;padding:2px 8px}
 .rv{display:block;width:100%;border:0;border-radius:16px;background:#3fae6a;border-bottom:5px solid #23794a;color:#fff;padding:8px 16px;margin:0 0 10px;min-height:54px}
 .rv b{display:block;font-size:17px}.rv span{font-size:13px;opacity:.92}
 #adov{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(30,15,25,.74);padding:16px}
@@ -89,6 +96,11 @@ h1{margin:0;font:700 clamp(26px,7.4vw,38px)/1.05 'Pixelify Sans',Mali,sans-serif
         <h2>แมวเต็มเบาะแล้ว</h2>
         <div class="big" id="fs">0</div>
         <p id="fb">สถิติ 0</p>
+        <div id="lb" hidden>
+          <p id="lbmsg"></p>
+          <form id="lbform" hidden><input id="lbname" maxlength="16" autocomplete="nickname" placeholder="ชื่อเล่น" aria-label="ชื่อบนตารางอันดับ"><button class="lbgo" type="submit">ขึ้นอันดับ</button></form>
+          <button class="ghost" id="lbchange" type="button" hidden>เปลี่ยนชื่อ</button>
+        </div>
         <button class="rv" id="revive" hidden><b>ดูโฆษณา ปลุกแมวกลางเบาะ</b><span>เล่นต่อได้ 1 ครั้งต่อเกม</span></button>
         <button class="go" id="again">เล่นอีกครั้ง</button>
       </div>
@@ -290,7 +302,7 @@ function place(i,r,c){
   return true;
 }
 function pop(txt,x,y,size,color){pops.push({txt,x,y,size,color:color||'#fff',t0:now()})}
-function showOver(){if(!S.over)return;$('fs').textContent=S.score;$('fb').textContent=S.score>=S.best&&S.score>0?'สถิติใหม่!':'สถิติ '+S.best;$('over').hidden=false;prepRevive();$('again').focus()}
+function showOver(){if(!S.over)return;$('fs').textContent=S.score;$('fb').textContent=S.score>=S.best&&S.score>0?'สถิติใหม่!':'สถิติ '+S.best;$('over').hidden=false;prepRevive();lbOver();$('again').focus()}
 function restart(){S=fresh(S.best);deal();sel=-1;drag=null;frags=[];hearts=[];pops=[];$('over').hidden=true}
 
 // ---- sound (tiny synth, made on first touch) ----
@@ -379,6 +391,39 @@ function playAgain(){
   if(adsOK&&window.adBreak)window.adBreak({type:'next',name:'play-again',beforeAd:adPause,afterAd:adResume,adBreakDone:()=>restart()});
   else houseAd(false,restart);
 }
+
+// ---- leaderboard (soapyape.com only): best score goes to /api/scores?game=cozy-cat-nap,
+// the top 10 shows beside the game. Name and player id live in this browser.
+const LB={on:/(^|\.)soapyape\.(com|pages\.dev)$/i.test(location.hostname)||/[?&]lbtest=1/.test(location.search),api:'/api/scores?game=cozy-cat-nap'};
+const lbGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},lbPut=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let lbPid=lbGet('ccn-pid-v1');
+if(!/^[A-Za-z0-9_-]{8,64}$/.test(lbPid)){lbPid=((self.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Math.random()).slice(2)+Date.now().toString(36)+'00000000').replace(/[^A-Za-z0-9_-]/g,'');lbPut('ccn-pid-v1',lbPid)}
+const LBERR={name_not_allowed:'ชื่อนี้ใช้ไม่ได้ ลองชื่ออื่นนะ',bad_name:'กรอกชื่อก่อนนะ',slow_down:'ส่งบ่อยเกินไป รอสักครู่แล้วลองใหม่',not_configured:'ตารางอันดับยังไม่เปิดใช้งาน'};
+function lbSend(name){
+  return fetch(LB.api,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:lbPid,name,level:1,score:S.best})})
+    .then(r=>r.json().then(j=>{if(!r.ok)throw j;return j}))
+    .then(j=>{lbPut('ccn-sent',String(S.best));try{parent!==self&&parent.postMessage({type:'lb-refresh',game:'cozy-cat-nap'},location.origin)}catch(e){}return j});
+}
+const lbMsg=t=>{$('lbmsg').textContent=t};
+const lbRank=j=>j&&j.me?'อันดับของคุณบนตาราง: #'+j.me.rank+' ('+j.me.score+' คะแนน)':'';
+function lbForm(note){$('lbform').hidden=false;$('lbchange').hidden=true;$('lbname').value=lbGet('ccn-name');lbMsg(note||'ตั้งชื่อเพื่อขึ้นตารางอันดับ ทุกคนเห็นชื่อนี้ อย่าใส่ข้อมูลส่วนตัว')}
+// called on every game over
+function lbOver(){
+  $('lb').hidden=!LB.on;if(!LB.on)return;
+  const name=lbGet('ccn-name');
+  if(!name){lbForm();return}
+  $('lbform').hidden=true;$('lbchange').hidden=false;
+  if(S.best>(+lbGet('ccn-sent')||0)){lbMsg('กำลังส่งคะแนน...');lbSend(name).then(j=>lbMsg(lbRank(j))).catch(e=>lbMsg(LBERR[e&&e.error]||'ส่งคะแนนไม่ได้ในตอนนี้'))}
+  else lbMsg(name+' · ส่งสถิติ '+S.best+' คะแนนไว้แล้ว');
+}
+$('lbform').addEventListener('submit',e=>{
+  e.preventDefault();const name=$('lbname').value.trim();
+  if(!name){lbMsg(LBERR.bad_name);return}
+  lbMsg('กำลังบันทึก...');
+  lbSend(name).then(j=>{lbPut('ccn-name',name);$('lbform').hidden=true;$('lbchange').hidden=false;$('lbname').blur();lbMsg(lbRank(j))})
+    .catch(er=>lbMsg(LBERR[er&&er.error]||'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง'));
+});
+$('lbchange').onclick=()=>lbForm('เปลี่ยนชื่อบนตารางอันดับ');
 
 // ---- layout ----
 function layout(){
