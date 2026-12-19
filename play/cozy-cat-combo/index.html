@@ -12,108 +12,103 @@
   <meta property="og:description" content="Match cute cats, rescue kittens, clear the map. Free browser game by SoapyApe.">
   <meta property="og:image" content="https://www.soapyape.com/assets/thumbs/cozy-cat-combo.png">
   <style>
-    /* หน้าเล่นเกม: เกมแนวตั้ง 9:16 อยู่กลางจอ (มือถือ = เต็มจอ มีแถบปุ่มกลับด้านบน) */
+    /* desktop: wooden leaderboard board on the left, the game in an ornate frame on the right, cloudy sky behind.
+       Narrow screens (phones): only the game, full screen. */
     *{box-sizing:border-box}
     html,body{height:100%;margin:0}
     body{
-      background:linear-gradient(180deg,#bfe6ff 0%,#e9f7ff 55%,#a9d65a 100%);
+      --H:calc(100dvh - 20px);--C:30px;
+      --fw:calc((var(--H) - 2*var(--C))*9/16 + 2*var(--C));
+      background:url(ui/clouds.jpg) repeat-x center bottom/auto 34vh,
+        linear-gradient(180deg,#c5c2f1 0%,#bed0f4 30%,#cadaf1 55%,#e8dbec 66%,#e8dbec 100%);
       font-family:'Noto Sans Thai','Kanit',system-ui,sans-serif;color:#5b3417;
-      display:flex;align-items:center;justify-content:center;overflow:hidden;
+      display:flex;align-items:center;justify-content:center;gap:clamp(16px,3vw,56px);overflow:hidden;
     }
-    .frame{
-      height:100dvh;width:min(100vw,calc(100dvh*9/16));
-      position:relative;box-shadow:0 0 0 6px #fff8e7,0 10px 40px rgba(60,40,10,.25);
-      background:#e9f7ff;
-    }
-    .frame iframe{border:0;width:100%;height:100%;display:block}
-    .side{position:fixed;left:24px;top:24px;max-width:calc((100vw - 100dvh*9/16)/2 - 48px)}
-    .back{display:inline-block;background:#fff3d6;border-bottom:5px solid #d9b88a;border-radius:18px;
-      padding:10px 18px;color:#5b3417;text-decoration:none;font-weight:700}
-    .side h1{font-size:28px;margin:18px 0 4px;color:#c25a12}
-    .side p{margin:0 0 6px;line-height:1.5;font-size:15px}
-    .board{margin-top:18px;max-width:420px;background:rgba(255,248,231,.82);border:3px solid #5b3417;border-radius:6px;padding:10px 14px 12px;box-shadow:0 4px 0 rgba(91,52,23,.25)}
-    .board h2{margin:0 0 6px;font-family:'Pixelify Sans','Noto Sans Thai',monospace;font-size:26px;letter-spacing:.5px;color:#5b3417}
-    .board ol{list-style:none;margin:0;padding:0;display:grid;gap:16px;counter-reset:r;max-height:calc(100dvh - 400px);overflow:auto}
-    .board li{display:grid;grid-template-columns:30px 24px 1fr auto;gap:6px;align-items:center;font-family:'Pixelify Sans','Noto Sans Thai',monospace;font-size:19px;line-height:1.35}
-    .board li.me{background:#ffe9a8;border-radius:4px}
-    .board li .n{opacity:.7}.board li .av{position:relative;width:24px;height:24px;display:block}.board li .av img{position:absolute;left:0;top:0;width:24px;height:24px;image-rendering:pixelated}.board li .av img.hat{left:-50%;top:auto;bottom:0;width:200%;height:300%;max-width:none}.board li .av img.ph{border-radius:50%;image-rendering:auto;object-fit:cover;box-shadow:0 0 0 2px #fff}
-    .fb{display:none;margin-top:12px;border:0;border-radius:14px;background:#1877f2;border-bottom:4px solid #0f5bc4;color:#fff;font:700 15px 'Noto Sans Thai',sans-serif;padding:9px 14px;text-decoration:none}.fb.on{display:inline-block}
-    .who{display:none;margin:8px 0 0;font-size:14px}.who.on{display:block}.board li .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .board li .lv{font-size:15px;opacity:.85;white-space:nowrap}
-    .board li .n img.md{height:28px;width:auto;display:block;image-rendering:pixelated;opacity:1}.side2 .board li .n img.md{height:24px}.board.big li .n img.md{height:40px}
-    .board.big ol{gap:22px;max-height:calc(100dvh - 400px)}
-    .board.big li{grid-template-columns:40px 48px 1fr auto;gap:10px;font-size:24px}
-    .board.big li .av,.board.big li .av img{width:48px;height:48px}
-    .board.big li .av img.hat{width:200%;height:300%;max-width:none}
-    .board li .av i.sa{position:absolute;left:0;bottom:0;width:100%;height:100%;background:url(game/acc/sheet.png?v=2) no-repeat;background-size:900% 300%;background-position:calc(var(--c)*12.5%) 0;image-rendering:pixelated;animation:saf .8s steps(1,end) infinite}
+    .px{font-family:'Pixelify Sans','Noto Sans Thai',monospace}
+    /* wooden board: everything placed on the art in % of its size, text sized in cqh */
+    .panel{position:relative;flex:none;container-type:size;aspect-ratio:1132/1600;
+      width:min(calc(var(--H)*1132/1600),calc(100vw - var(--fw) - 70px));
+      background:url(ui/panel.jpg) center/100% 100% no-repeat;filter:drop-shadow(0 10px 18px rgba(70,40,90,.25))}
+    .panel>*{position:absolute}
+    .home{left:1.6%;top:1.1%;width:36%;height:7.4%;display:flex;align-items:center;text-decoration:none;color:#5b3417}
+    .home img{height:100%;width:auto;position:relative;z-index:1;filter:drop-shadow(0 2px 0 rgba(91,52,23,.3))}
+    .home span{margin-left:-2%;height:80%;flex:1;display:grid;place-items:center;background:url(ui/back.png) center/100% 100% no-repeat;font-size:2.3cqh;font-weight:700;padding:0 4% 0.3cqh 8%}
+    .home:hover span{filter:brightness(1.05)}
+    .intro{left:10%;right:11%;top:9.4%;height:17.2%;display:flex;flex-direction:column;justify-content:center;text-align:center}
+    .intro h1{margin:0;font-size:4.1cqh;line-height:1.05;color:#c25a12;text-shadow:0 .25cqh 0 #f6d7a7}
+    .intro h1 small{display:block;font-family:'Noto Sans Thai',sans-serif;font-size:2.4cqh;color:#8a4a1c;margin-top:.5cqh}
+    .intro p{margin:.6cqh 0 0;font-size:1.45cqh;line-height:1.45}
+    .lbhead{left:14%;width:65%;top:28%;height:4.4%}
+    .lbhead img{position:absolute;image-rendering:pixelated}
+    .lbhead .crown{left:3.3%;top:5%;height:88%}.lbhead .flower{left:24%;top:30%;height:58%}.lbhead .catic{left:89%;top:8%;height:85%}
+    .lbhead h2{position:absolute;left:31%;width:44%;top:0;height:100%;margin:0;display:grid;place-items:center;font-size:2.7cqh;color:#fff6e6;text-shadow:0 .22cqh 0 #7a4220,.15cqh 0 0 #7a4220,-.15cqh 0 0 #7a4220,0 -.15cqh 0 #7a4220;white-space:nowrap}
+    .tabs{left:15.1%;width:60.7%;top:32.44%;height:4.94%;display:grid;grid-template-columns:1fr 1fr 1fr;gap:.9%}
+    .tabs button{font:inherit;font-weight:700;font-size:1.65cqh;color:#6a3a18;border:0;padding:0 0 .3cqh;cursor:pointer;background:url(ui/tab.png) center/100% 100% no-repeat}
+    .tabs button.on{background-image:url(ui/tab-on.png);color:#fff;text-shadow:0 .15cqh 0 #a2561c}
+    .tabs button:hover:not(.on){filter:brightness(1.04)}
+    .list{left:14.4%;width:62.2%;top:39.1%;height:53.4%;overflow:auto;scrollbar-width:thin;scrollbar-color:#c99a6a transparent}
+    .list ol{list-style:none;margin:0;padding:0 3%}
+    .list li{display:grid;grid-template-columns:5.2cqh 6cqh 1fr auto;gap:1.1cqh;align-items:center;height:7.75cqh;border-bottom:.22cqh solid #f1dcbe;font-size:2.15cqh;line-height:1.2}
+    .list li.me{background:linear-gradient(90deg,rgba(255,216,74,.45),rgba(255,216,74,.12));border-radius:.6cqh}
+    .list .n{text-align:center;font-size:2.3cqh;color:#9a6a42}
+    .list .n img{height:5.2cqh;width:auto;display:block;margin:auto}
+    .list .av{position:relative;width:4.8cqh;height:4.8cqh;display:block;margin:auto}
+    .list .av img{position:absolute;left:0;top:0;width:100%;height:100%;image-rendering:pixelated}
+    .list .av img.hat{left:-50%;top:auto;bottom:0;width:200%;height:300%;max-width:none}
+    .list .av img.acc{left:-50%;top:auto;bottom:0;width:200%;height:200%;max-width:none}
+    .list .av img.ph{border-radius:50%;image-rendering:auto;object-fit:cover;box-shadow:0 0 0 .25cqh #fff}
+    .list .av i.sa{position:absolute;left:0;bottom:0;width:100%;height:100%;background:url(game/acc/sheet.png?v=2) no-repeat;background-size:900% 300%;background-position:calc(var(--c)*12.5%) 0;image-rendering:pixelated;animation:saf .8s steps(1,end) infinite}
     @keyframes saf{0%{background-position-y:0}34%{background-position-y:50%}67%{background-position-y:100%}}
-    .board li .av img.acc{left:-50%;top:auto;bottom:0;width:200%;height:200%;max-width:none}
-    .board.big li .av img.acc{width:200%;height:200%}
-    .board ol{padding-top:30px}
-    .board.big li .lv{font-size:20px}
-    .board.big li.me{padding:2px 4px}
-    .side2{position:fixed;right:24px;top:24px;width:min(320px,calc((100vw - 100dvh*9/16)/2 - 48px))}
-    .side2 .board{margin-top:0;max-width:none}.side2 .board ol{max-height:calc(100dvh - 150px)}
-    .side2 .board li{font-size:17px}.side2 .board li .lv{font-size:14px}
-    .tabs{display:flex;gap:6px;margin:0 0 6px}.tabs button{flex:1;font:inherit;font-family:'Pixelify Sans','Noto Sans Thai',monospace;font-size:15px;padding:5px 2px;border:2px solid #5b3417;background:#fff8e7;color:#5b3417;border-radius:4px;cursor:pointer}.tabs button.on{background:#ffd84a}
-    .board .empty{margin:0;font-size:15px;opacity:.8;grid-column:1/-1}
-    .tips{position:fixed;right:24px;bottom:24px;max-width:calc((100vw - 100dvh*9/16)/2 - 48px);font-size:14px;line-height:1.5}
+    .list .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .list .lv{font-size:1.75cqh;white-space:nowrap;color:#8a5a32}
+    .list .empty{margin:0;padding:3cqh 0;text-align:center;font-size:1.8cqh;opacity:.8}
+    .foot{left:14.4%;width:62.2%;top:93.2%;height:3.9%;display:flex;align-items:center;justify-content:center;gap:1cqh;font-size:1.35cqh;color:#fff4e2;text-shadow:0 .15cqh 0 #7a4220;white-space:nowrap;overflow:hidden}
+    .foot img{height:2.2cqh;width:auto}
+    .foot a{color:#fff;font-weight:700;text-decoration:underline}
+    /* the game, inside the ornate frame */
+    .frame{position:relative;flex:none;height:var(--H);width:var(--fw);padding:var(--C)}
+    .frame::after{content:"";position:absolute;inset:0;border:34px solid transparent;border-image:url(ui/frame.png) 56 / 34px stretch;pointer-events:none}
+    .frame iframe{border:0;width:100%;height:100%;display:block;background:#e9f7ff}
     .topbar{display:none}
-    /* จอแคบ (มือถือ/แอนดรอยด์): ซ่อนข้อความข้าง ๆ แต่ยังมีปุ่มกลับมุมซ้ายบน */
     @media (max-aspect-ratio: 3/4){
-      .side,.tips,.side2{display:none}
-      .frame{box-shadow:none;height:100dvh}
-      body{flex-direction:column;justify-content:flex-start;align-items:center}
-      .topbar{display:none}   /* the back button now lives inside the game header (more room for the board) */
+      .panel{display:none}
+      body{display:block;background:#e9f7ff}
+      .frame{height:100dvh;width:min(100vw,calc(100dvh*9/16));margin:0 auto;padding:0;background:none;border-radius:0}
+      .frame::after{display:none}
     }
-    @media (min-height: 1400px){ .frame{height:92dvh;width:calc(92dvh*9/16);border-radius:24px;overflow:hidden} }
   </style>
 </head>
 <body>
-  <div class="topbar"><a class="back" href="/">← SoapyApe</a></div>
-  <div class="side">
-    <a class="back" href="/">← SoapyApe</a>
-    <h1>Cozy Cat Combo<br>เกมแมวจับคู่</h1>
-    <p>Match 3 cute cats, rescue caged kittens and clear the map through 16 zones and 160 levels.</p>
-    <p>จับคู่แมวน่ารัก ช่วยแมวในกรง ผ่านด่านบนแผนที่ 20 โซน 200 ด่าน</p>
-    <div class="board big" id="board" aria-live="polite">
-      <h2>Leader Board</h2>
-      <div class="tabs" id="boardTabs"><button type="button" data-b="level" class="on">ด่านไกลสุด</button><button type="button" data-b="stars">ดาวรวม</button><button type="button" data-b="combo">คอมโบ</button></div>
-      <ol id="boardList"><li><span class="n"></span><span></span><span class="nm">...</span><span class="lv"></span></li></ol>
+  <div class="panel" id="panel">
+    <a class="home" href="/" aria-label="กลับหน้า SoapyApe"><img src="ui/monkey.png" alt=""><span class="px">SoapyApe</span></a>
+    <div class="intro">
+      <h1 class="px">Cozy Cat Combo<small>เกมแมวจับคู่</small></h1>
+      <p>จับคู่แมวน่ารัก ช่วยแมวในกรง ผ่านด่านบนแผนที่ 20 โซน 200 ด่าน</p>
+      <p>Match 3 cute cats, rescue caged kittens and clear the map through 20 zones and 200 levels.</p>
     </div>
-    <a class="fb" id="fbLogin" href="/api/fb/start?return=/play/cozy-cat-combo/">เข้าสู่ระบบด้วย Facebook</a>
-    <p class="who" id="fbWho"></p>
-  </div>
-  <div class="side2" id="side2" hidden>
-    <div class="board" aria-live="polite">
-      <h2>11 – 30</h2>
-      <ol id="boardList2"></ol>
-    </div>
+    <div class="lbhead"><img class="crown" src="ui/crown.png" alt=""><img class="flower" src="ui/flower.png" alt=""><h2 class="px">Leader Board</h2><img class="catic" src="ui/catic.png" alt=""></div>
+    <div class="tabs px" id="boardTabs"><button type="button" data-b="level" class="on">ด่านไกลสุด</button><button type="button" data-b="stars">ดาวรวม</button><button type="button" data-b="combo">คอมโบ</button></div>
+    <div class="list px" aria-live="polite"><ol id="boardList"><li><span class="n"></span><span></span><span class="nm">...</span><span class="lv"></span></li></ol></div>
+    <div class="foot"><img src="ui/cloud.png" alt=""><span id="foot">ความคืบหน้าบันทึกไว้ในเบราว์เซอร์นี้</span></div>
   </div>
   <div class="frame">
     <iframe src="game/index.html" title="Cozy Cat Combo" allow="autoplay; fullscreen" allowfullscreen></iframe>
   </div>
-  <div class="tips">
-    <p>Progress is saved in this browser, or in the cloud when you log in with Facebook. · ความคืบหน้าบันทึกไว้ในเบราว์เซอร์นี้ หรือบนคลาวด์เมื่อเข้าสู่ระบบด้วย Facebook</p>
-  </div>
   <script>
   (function(){
-    var list=document.getElementById('boardList'),list2=document.getElementById('boardList2'),side2=document.getElementById('side2'),pid='',board='level';
+    var list=document.getElementById('boardList'),pid='',board='level';
     try{pid=localStorage.getItem('meow-pid-v1')||'';}catch(e){}
     function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
     function render(d){
       document.getElementById('boardTabs').querySelectorAll('button').forEach(function(b){b.className=b.getAttribute('data-b')===board?'on':'';});
       var top=(d&&d.top)||[];
-      if(!top.length){side2.hidden=true;list2.innerHTML='';list.innerHTML='<li><p class="empty">ยังไม่มีใครบนตาราง · เป็นคนแรกเลย!</p></li>';return;}
+      if(!top.length){list.innerHTML='<li><p class="empty">ยังไม่มีใครบนตาราง · เป็นคนแรกเลย!</p></li>';return;}
       function hatImgs(c){c=c|0;var big=c>=256,b=big?c-256:c,o=[],a=[b%16,Math.floor(b/16)%16+(big?16:0)],i,x;for(i=0;i<2;i++){x=a[i];if(x<1||x>19||(x>15&&x<16)||(i&&x===a[0]))continue;var sa=x>=6&&x<=10?x-6:x>=16?x-11:-1;o.push(sa>=0?'<i class="sa" style="--c:'+sa+'"></i>':x===15?'<img class="acc" src="game/acc/'+x+'.png?v=3" alt="">':'<img class="hat" src="game/hats/'+x+'.png?v=3" alt="">');}return o.join('');}
       function row(r,i){
         var me=!!r.mine;
-        return '<li'+(me?' class="me"':'')+'><span class="n">'+(i<3?'<img class="md" src="game/medal/'+(i+1)+'.png?v=1" alt="'+(i+1)+'">':(i+1)+'.')+'</span><span class="av">'+(/^[A-Za-z0-9_-]{8,40}$/.test(r.pic||'')?'<img class="ph" src="/api/fb/pic/'+r.pic+'" alt="" loading="lazy">':'<img src="game/cats/'+((r.avatar|0)%11)+'.png" alt="">')+hatImgs(r.hat)+'</span><span class="nm">'+esc(r.name)+'</span><span class="lv">'+(board==='stars'?'★ '+r.stars:board==='combo'?'คอมโบ ×'+r.combo:'ด่าน '+r.level)+'</span></li>';
+        return '<li'+(me?' class="me"':'')+'><span class="n">'+(i<3?'<img class="md" src="ui/m'+(i+1)+'.png" alt="'+(i+1)+'">':(i+1)+'.')+'</span><span class="av">'+(/^[A-Za-z0-9_-]{8,40}$/.test(r.pic||'')?'<img class="ph" src="/api/fb/pic/'+r.pic+'" alt="" loading="lazy">':'<img src="game/cats/'+((r.avatar|0)%11)+'.png" alt="">')+hatImgs(r.hat)+'</span><span class="nm">'+esc(r.name)+'</span><span class="lv">'+(board==='stars'?'★ '+r.stars:board==='combo'?'คอมโบ ×'+r.combo:'ด่าน '+r.level)+'</span></li>';
       }
-      list.innerHTML=top.slice(0,10).map(row).join('');
-      var rest=top.slice(10,30);
-      list2.innerHTML=rest.map(function(r,i){return row(r,i+10);}).join('');
-      side2.hidden=!rest.length;
+      list.innerHTML=top.slice(0,30).map(row).join('');
     }
     function load(){
       fetch('/api/scores?board='+board+(pid?'&id='+encodeURIComponent(pid):''),{cache:'no-store'})
@@ -128,10 +123,9 @@
     // Facebook Login: shown once the site is set up and nobody is logged in; the game itself has the same button
     function who(){
       fetch('/api/fb/me',{cache:'no-store'}).then(function(r){return r.json();}).then(function(m){
-        var b=document.getElementById('fbLogin'),w=document.getElementById('fbWho');
-        b.classList.toggle('on',!!(m&&m.ready&&!m.loggedIn));
-        w.classList.toggle('on',!!(m&&m.loggedIn));
-        if(m&&m.loggedIn)w.textContent='เข้าสู่ระบบในชื่อ '+m.name+' · เซฟเกมเก็บบนคลาวด์';
+        var f=document.getElementById('foot');
+        if(m&&m.loggedIn)f.textContent='เซฟบนคลาวด์ · '+m.name;
+        else if(m&&m.ready)f.innerHTML='เซฟในเบราว์เซอร์นี้ · <a href="/api/fb/start?return=/play/cozy-cat-combo/">เข้าสู่ระบบ Facebook</a> เพื่อเซฟบนคลาวด์';
       }).catch(function(){});
     }
     window.addEventListener('message',function(ev){if(ev.origin===location.origin&&ev.data&&ev.data.type==='lb-refresh')who();});
