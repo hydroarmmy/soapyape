@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600&family=Pixelify+Sans:wght@400;600;700&family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=20261219a">
+  <link rel="stylesheet" href="../css/style.css?v=20261219b">
   <link rel="stylesheet" href="../css/page.css?v=20261204a">
 </head>
 <body id="top">
@@ -109,13 +109,23 @@
 </main>
 
 <footer class="footer">
-  <div class="f-bg strip" aria-hidden="true"><i class="l"></i><i class="c"></i><i class="r"></i></div>
-  <div class="f-bar">
+  <div class="f-inner">
+    <a class="f-brand" href="/" aria-label="SoapyApe home">
+      <img class="f-monkey" src="../assets/ui2/f-monkey.webp" alt="" width="146" height="130">
+      <span class="f-name"><img src="../assets/ui2/f-word.webp" alt="SoapyApe" width="280" height="64"><small>&copy; 2026 SoapyApe. All rights reserved.</small></span>
+    </a>
+    <nav class="f-social" aria-label="SoapyApe elsewhere">
+      <a href="https://discord.gg/negeZVy6K" target="_blank" rel="noopener" aria-label="Discord"><img src="../assets/ui2/f-discord.webp" alt=""></a>
+      <a href="https://www.youtube.com/@soapyape" target="_blank" rel="noopener" aria-label="YouTube"><img src="../assets/ui2/f-youtube.webp" alt=""></a>
+      <a href="https://soapyape.itch.io/" target="_blank" rel="noopener" aria-label="itch.io"><img src="../assets/ui2/f-itch.webp" alt=""></a>
+      <a href="mailto:info@soapyape.com" aria-label="Email"><img src="../assets/ui2/f-mail.webp" alt=""></a>
+    </nav>
     <div class="f-links">
-      <a href="/privacy/"><img src="../assets/ui/icon-privacy.png" alt="">Privacy Policy</a>
-      <a href="/terms/"><img src="../assets/ui/icon-privacy.png" alt="">Terms of Service</a>
-      <a href="mailto:info@soapyape.com"><img src="../assets/ui/icon-mail.png" alt="">Contact</a>
+      <a href="/privacy/"><img src="../assets/ui2/f-clip.webp" alt="">Privacy Policy</a>
+      <a href="/terms/"><img src="../assets/ui2/f-clip.webp" alt="">Terms of Service</a>
+      <a href="mailto:info@soapyape.com"><img class="wide" src="../assets/ui2/f-mail2.webp" alt="">Contact</a>
     </div>
+    <a class="f-up" href="#top" aria-label="Back to top"><img src="../assets/ui2/f-up.webp" alt=""></a>
   </div>
 </footer>
 
@@ -143,7 +153,7 @@
 (function(){
   var btn=document.getElementById('to-top-float'); if(!btn) return;
   btn.hidden=false;
-  function update(){ var max=document.documentElement.scrollHeight-window.innerHeight; btn.classList.toggle('show', max>40 && window.scrollY>Math.min(300,max*0.6)); }
+  function update(){ var max=document.documentElement.scrollHeight-window.innerHeight; var fu=document.querySelector('.f-up'), fuIn=fu&&fu.getBoundingClientRect().top<window.innerHeight; btn.classList.toggle('show', !fuIn && max>40 && window.scrollY>Math.min(300,max*0.6)); }
   window.addEventListener('scroll',update,{passive:true}); window.addEventListener('resize',update); update();
 })();
 </script>
