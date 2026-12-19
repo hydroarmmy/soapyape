@@ -28,7 +28,7 @@ a{color:inherit;text-decoration:none}
 .topbar{position:relative;z-index:30;height:var(--bh);display:flex;align-items:center;gap:calc(var(--k)*30);padding:0 calc(var(--k)*24) 0 0;
   background:#7a4526 url(../assets/ui2/bar-mid.webp) repeat-x left top/auto calc(var(--k)*140);font-family:"Kanit","Noto Sans Thai",system-ui,sans-serif}
 .topbar::before,.topbar::after{content:"";position:absolute;top:0;height:calc(var(--k)*221);pointer-events:none;background-repeat:no-repeat;background-size:100% 100%;z-index:0}
-.topbar::before{left:0;width:calc(var(--k)*560);background-image:url(../assets/ui2/bar-left.webp)}
+.topbar::before{left:0;width:calc(var(--k)*560);background-image:url(../assets/ui2/bar-left2.webp)}
 .topbar::after{right:0;width:calc(var(--k)*646);background-image:url(../assets/ui2/bar-right.webp)}
 .topbar>*{position:relative;z-index:1}
 .brand{flex:none;width:calc(var(--k)*545);height:100%}
