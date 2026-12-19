@@ -69,12 +69,12 @@
     /* the game, inside the ornate frame */
     .frame{position:relative;flex:none;height:var(--H);width:var(--fw);padding:var(--C)}
     .frame::after{content:"";position:absolute;inset:0;border:38px solid transparent;border-image:url(ui/frame.png) 75 / 38px stretch;pointer-events:none}
-    .frame iframe{border:0;width:100%;height:100%;display:block;background:#e9f7ff}
+    .frame iframe{border:0;width:100%;height:100%;display:block;background:transparent;color-scheme:normal}
     .topbar{display:none}
     @media (max-width:1100px) and (min-aspect-ratio: 3/4){.panel{display:none}}
     @media (max-aspect-ratio: 3/4){
       .panel{display:none}
-      body{display:block;background:#e9f7ff}
+      body{display:block;background-size:auto 26vh,auto}
       .frame{height:100dvh;width:min(100vw,calc(100dvh*9/16));margin:0 auto;padding:0;background:none;border-radius:0}
       .frame::after{display:none}
     }
@@ -82,7 +82,7 @@
 </head>
 <body>
   <div class="panel" id="panel">
-    <a class="home" href="/" aria-label="กลับหน้า SoapyApe"><img src="ui/monkey.png" alt=""><span class="px">SoapyApe</span></a>
+    <a class="home" href="/" aria-label="กลับหน้า SoapyApe"><img src="ui/monkey.png" alt=""><span class="px">&lt; SoapyApe</span></a>
     <div class="intro">
       <h1 class="px">Cozy Cat Combo<small>เกมแมวจับคู่</small></h1>
       <p>จับคู่แมวน่ารัก ช่วยแมวในกรง ผ่านด่านบนแผนที่ 20 โซน 200 ด่าน</p>
