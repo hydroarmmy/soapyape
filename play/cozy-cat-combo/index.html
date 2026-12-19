@@ -17,7 +17,7 @@
     *{box-sizing:border-box}
     html,body{height:100%;margin:0}
     body{
-      --H:calc(100dvh - 20px);--C:32px;
+      --H:calc(100dvh - 20px);--C:0px;
       --fw:calc((var(--H) - 2*var(--C))*9/16 + 2*var(--C));
       background:url(ui/clouds.jpg) repeat-x center bottom/auto 34vh,
         linear-gradient(180deg,#c5c2f1 0%,#bed0f4 30%,#cadaf1 55%,#e8dbec 66%,#e8dbec 100%);
@@ -62,13 +62,12 @@
     @keyframes saf{0%{background-position-y:0}34%{background-position-y:50%}67%{background-position-y:100%}}
     .list .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .list .lv{font-size:1.95cqh;white-space:nowrap;color:#8a5a32}
-    .list .empty{margin:0;padding:3cqh 0;text-align:center;font-size:1.8cqh;opacity:.8}
+    .list .empty{grid-column:1/-1;margin:0;padding:3cqh 0;text-align:center;font-size:1.8cqh;opacity:.8}
     .foot{left:16.66%;width:66.56%;top:86.5%;height:3.46%;display:flex;align-items:center;justify-content:center;gap:.9cqh;font-size:1.35cqh;color:#fff4e2;text-shadow:0 .15cqh 0 #7a4220;white-space:nowrap;overflow:hidden}
     .foot img{height:2cqh;width:auto}
     .foot a{color:#fff;font-weight:700;text-decoration:underline}
     /* the game, inside the ornate frame */
     .frame{position:relative;flex:none;height:var(--H);width:var(--fw);padding:var(--C)}
-    .frame::after{content:"";position:absolute;inset:0;border:38px solid transparent;border-image:url(ui/frame.png) 75 / 38px stretch;pointer-events:none}
     .frame iframe{border:0;width:100%;height:100%;display:block;background:transparent;color-scheme:normal}
     .topbar{display:none}
     @media (max-width:1100px) and (min-aspect-ratio: 3/4){.panel{display:none}}
@@ -76,7 +75,6 @@
       .panel{display:none}
       body{display:block;background-size:auto 26vh,auto}
       .frame{height:100dvh;width:min(100vw,calc(100dvh*9/16));margin:0 auto;padding:0;background:none;border-radius:0}
-      .frame::after{display:none}
     }
   </style>
 </head>
