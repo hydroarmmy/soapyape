@@ -52,7 +52,7 @@ a{color:inherit;text-decoration:none}
 .tools>a img{display:none}
 .tools>a[href*="discord"]{background-image:url(../assets/ui2/tool-discord.webp)}
 .tools>a[href*="youtube"]{background-image:url(../assets/ui2/tool-youtube.webp)}
-.tools>a[href*="itch.io"]{background-image:url(../assets/ui2/tool-itch.webp)}
+.tools>a[href*="itch.io"]{background-image:url(../assets/ui2/tool-itch2.webp)}
 .tools>a:hover{filter:brightness(1.12)}
 .search{position:relative;width:calc(var(--k)*70);height:calc(var(--k)*72);margin:0;background:url(../assets/ui2/tool-search.webp) no-repeat center/contain}
 .search input{position:absolute;right:0;top:0;width:100%;height:100%;margin:0;padding:0;border:0;outline:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;font:inherit;font-size:max(14px,calc(var(--k)*30))}
@@ -114,7 +114,7 @@ a.thumb:hover img{filter:brightness(1.07)}
 .thumb.icon img{width:auto;height:94%;aspect-ratio:1;object-fit:contain}
 .thumb.empty{display:flex;align-items:center;justify-content:center;color:#fbe6c2;font-weight:500;font-size:calc(var(--u)*30);text-shadow:0 calc(var(--u)*2) 0 rgba(90,45,15,.4)}
 .cbadge{position:absolute;pointer-events:none;z-index:2}
-.cbadge.popular{width:calc(var(--u)*165);right:calc(var(--u)*-34);top:calc(var(--u)*80)}
+.cbadge.popular,.cbadge.update{width:calc(var(--u)*165);right:calc(var(--u)*-34);top:calc(var(--u)*80)}
 .cbadge.new,.cbadge.free{width:calc(var(--u)*92);right:calc(var(--u)*-22);top:calc(var(--u)*74)}
 .card .title{position:absolute;left:calc(var(--u)*14);right:calc(var(--u)*14);top:calc(var(--u)*309);height:calc(var(--u)*44);margin:0;display:flex;align-items:center;justify-content:center;
   font-size:calc(var(--u)*28);font-weight:600;color:#5a2d14;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
