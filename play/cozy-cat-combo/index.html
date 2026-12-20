@@ -106,7 +106,7 @@
       function hatImgs(c){c=c|0;var big=c>=256,b=big?c-256:c,o=[],a=[b%16,Math.floor(b/16)%16+(big?16:0)],i,x;for(i=0;i<2;i++){x=a[i];if(x<1||x>19||(x>15&&x<16)||(i&&x===a[0]))continue;var sa=x>=6&&x<=10?x-6:x>=16?x-11:-1;o.push(sa>=0?'<i class="sa" style="--c:'+sa+'"></i>':x===15?'<img class="acc" src="game/acc/'+x+'.png?v=3" alt="">':'<img class="hat" src="game/hats/'+x+'.png?v=3" alt="">');}return o.join('');}
       function row(r,i){
         var me=!!r.mine;
-        return '<li'+(me?' class="me"':'')+'><span class="n">'+(i<3?'<img class="md" src="ui/m'+(i+1)+'.png" alt="'+(i+1)+'">':(i+1)+'.')+'</span><span class="av">'+(/^[A-Za-z0-9_-]{8,40}$/.test(r.pic||'')?'<img class="ph" src="/api/fb/pic/'+r.pic+'" alt="" loading="lazy">':'<img src="game/cats/'+((r.avatar|0)%11)+'.png" alt="">')+hatImgs(r.hat)+'</span><span class="nm">'+esc(r.name)+'</span><span class="lv">'+(board==='stars'?'★ '+r.stars:board==='combo'?'คอมโบ ×'+r.combo:'ด่าน '+r.level)+'</span></li>';
+        return '<li'+(me?' class="me"':'')+'><span class="n">'+(i<3?'<img class="md" src="ui/m'+(i+1)+'.png" alt="'+(i+1)+'">':(i+1)+'.')+'</span><span class="av">'+(/^[A-Za-z0-9_-]{8,40}$/.test(r.pic||'')?'<img class="ph" src="/api/fb/pic/'+r.pic+'" alt="" loading="lazy">':'<img src="game/cats/'+((r.avatar|0)%12)+'.png" alt="">')+hatImgs(r.hat)+'</span><span class="nm">'+esc(r.name)+'</span><span class="lv">'+(board==='stars'?'★ '+r.stars:board==='combo'?'คอมโบ ×'+r.combo:'ด่าน '+r.level)+'</span></li>';
       }
       list.innerHTML=top.slice(0,30).map(row).join('');
     }
