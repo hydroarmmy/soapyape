@@ -522,8 +522,8 @@ let S=null,sel=null,lastLand=null,doneShown=new Set(),hintMove=null;
 let maxLv=store.get('max',1),stars=store.get('stars',{}),sound=store.get('sound',true);
 // ---------- chefs: sheet img/chefs.png, 8 rows of 128x64 (bust 64x64 | full body 64x64) ----------
 const CHEFS=[
- {n:'เชฟต้น',need:0},{n:'ลุงหนวด',need:0},{n:'เชฟบิ๊ก',need:0},{n:'เชฟมิน',need:15},
- {n:'เชฟแพรว',need:30},{n:'เฮียหมิง',need:50},{n:'เชฟน้อย',need:80},{n:'ลุงเขียว',need:120}];
+ {n:'เชฟต้น',need:0},{n:'ลุงหนวด',need:0},{n:'เชฟบิ๊ก',need:0},{n:'เชฟมิน',need:0},
+ {n:'เชฟแพรว',need:15},{n:'เฮียหมิง',need:35},{n:'เชฟน้อย',need:60},{n:'ลุงเขียว',need:100}];
 let chef=store.get('chef',0);
 function pxScale(){const d=devicePixelRatio||1,r=document.documentElement.style;let s=Math.round(d*1.4)/d;if(d<1.5)s=1.5;r.setProperty('--hs',s);r.setProperty('--hs1',Math.max(1,Math.round(d))/d);r.setProperty('--hs2',Math.max(1,Math.round(d*2))/d)}
 pxScale();addEventListener('resize',pxScale);
@@ -784,7 +784,7 @@ function drawMenu(){
   const total=Object.values(stars).reduce((a,b)=>a+b,0),done=Object.keys(stars).length;
   $('playSub').textContent=`ด่าน ${S?S.lv:1}`;
   $('mstat').textContent=done?`ผ่านแล้ว ${done} ด่าน · ดาวสะสม ${total} ดวง`:'จัดของชนิดเดียวกันให้ครบถาด';
-  setChef($('chefIco'),chef,false,1);$('chefDot').hidden=CHEFS.filter((c,i)=>chefOpen(i)).length<=store.get('chefSeen',3);$('chefBtn').setAttribute('aria-label','เลือกเชฟ ตอนนี้ใช้ '+CHEFS[chef].n);
+  setChef($('chefIco'),chef,false,1);$('chefDot').hidden=CHEFS.filter((c,i)=>chefOpen(i)).length<=store.get('chefSeen',4);$('chefBtn').setAttribute('aria-label','เลือกเชฟ ตอนนี้ใช้ '+CHEFS[chef].n);
   $('musBtn').setAttribute('aria-pressed',music);$('mSndBtn').setAttribute('aria-pressed',sound);
 }
 function showMenu(){onMenu=true;sel=null;drawMenu();$('menu').classList.add('on');syncMusic()}
