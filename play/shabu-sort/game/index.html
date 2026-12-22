@@ -955,14 +955,17 @@ function drawMap(){
   for(let l=2;l<=nz*10;l++){const q=pos(l-1),p=pos(l),m=(q.y+p.y)/2;for(let i=0;i<=24;i++){const t=i/24,u=1-t;pts.push([u*u*u*q.x+3*u*u*t*q.x+3*u*t*t*p.x+t*t*t*p.x,u*u*u*q.y+3*u*u*t*m+3*u*t*t*m+t*t*t*p.y])}}
   const nodesAt=[];for(let l=1;l<=nz*10;l++)nodesAt.push(pos(l));
   function bannerSpot(z,hw,bh){
-    const top=H-(z+1)*ZH;
-    for(const y of [12,70,130,190,250,310,370,430,490])for(const xf of [.5,.2,.8,.35,.65]){
+    // near the bottom of the zone, where the player walks in: the top ~240px is blended with the zone above
+    const top=H-(z+1)*ZH,ys=[];for(let y=ZH-bh-14;y>=250;y-=40)ys.push(y);
+    const pc=pos(cur);
+    for(const y of ys)for(const xf of [.5,.25,.75,.35,.65,.15,.85]){
       const x=Math.min(Math.max(W*xf,hw+6),W-hw-6),L=x-hw,R=x+hw,T=top+y,B=top+y+bh;
       if(pts.some(([px,py])=>px>L-12&&px<R+12&&py>T-12&&py<B+12))continue;
       if(nodesAt.some(n=>n.x+62>L&&n.x-36<R&&n.y+48>T&&n.y-40<B))continue;
+      if(pc.x+70>L&&pc.x-70<R&&pc.y+64>T&&pc.y-112<B)continue;   // the chef standing on the current level
       return [x,y];
     }
-    return [W/2,14];
+    return [W/2,ZH-bh-14];
   }
   let h='';
   for(let z=0;z<nz;z++){
