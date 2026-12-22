@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+  <title>ชาบู Sort — Play Online | SoapyApe</title>
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Shabu Sort: a sort puzzle at a hotpot buffet. Sort meat, seafood and vegetables so every tray holds one kind. Free to play in your browser. เกมจัดถาดบุฟเฟ่ต์ชาบู แยกวัตถุดิบให้แต่ละถาดเหลือชนิดเดียว เล่นฟรีบนเบราว์เซอร์">
+  <link rel="icon" type="image/png" href="../../assets/ui/logo-monkey.png">
+  <meta property="og:title" content="ชาบู Sort">
+  <meta property="og:description" content="Sort puzzle at a hotpot buffet. Free browser game by SoapyApe.">
+  <meta property="og:image" content="https://www.soapyape.com/assets/thumbs/shabu-sort.png">
+  <style>
+    /* หน้าเล่นเกม: เกมแนวตั้ง 9:16 อยู่กลางจอ (มือถือ = เต็มจอ มีแถบปุ่มกลับด้านบน) */
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0}
+    body{
+      background:radial-gradient(circle,#f3b08f 2px,transparent 2.6px) 0 0/28px 28px,linear-gradient(180deg,#fbe6cc 0%,#f6d3ae 82%,#8a4b2a 82%);
+      font-family:'Noto Sans Thai','Kanit',system-ui,sans-serif;color:#5b3417;
+      display:flex;align-items:center;justify-content:center;overflow:hidden;
+    }
+    .frame{
+      height:100dvh;width:min(100vw,calc(100dvh*9/16));
+      position:relative;box-shadow:0 0 0 6px #fff8e7,0 10px 40px rgba(60,40,10,.25);
+      background:#3a2418;
+    }
+    .frame iframe{border:0;width:100%;height:100%;display:block}
+    .side{position:fixed;left:24px;top:24px;max-width:calc((100vw - 100dvh*9/16)/2 - 48px)}
+    .back{display:inline-block;background:#fff3d6;border-bottom:5px solid #d9b88a;border-radius:18px;
+      padding:10px 18px;color:#5b3417;text-decoration:none;font-weight:700}
+    .side h1{font-family:'Pixelify Sans','Noto Sans Thai',monospace;font-size:34px;line-height:1.1;margin:18px 0 8px;color:#d9412b}
+    .side h1 small{display:block;font-family:'Noto Sans Thai',sans-serif;font-size:22px;color:#c25a12}
+    .side p{margin:0 0 8px;line-height:1.5;font-size:15px}
+    .board{margin-top:18px;max-width:360px;background:rgba(255,248,231,.85);border:3px solid #5b3417;border-radius:6px;padding:10px 14px 12px;box-shadow:0 4px 0 rgba(91,52,23,.25)}
+    .board h2{margin:0 0 6px;font-family:'Pixelify Sans','Noto Sans Thai',monospace;font-size:26px;letter-spacing:.5px;color:#5b3417}
+    .board ol{list-style:none;margin:0;padding:0;display:grid;gap:3px;max-height:calc(100dvh - 400px);overflow:auto}
+    .board li{display:grid;grid-template-columns:34px 26px 1fr auto;gap:6px;align-items:baseline;font-family:'Pixelify Sans','Noto Sans Thai',monospace;font-size:19px;line-height:1.35}
+    .board li.me{background:#ffe9a8;border-radius:4px}
+    .board li .n{opacity:.7}.board li .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .board li .sc{font-size:17px;color:#d9412b;white-space:nowrap;font-variant-numeric:tabular-nums}
+    .board li:nth-child(-n+3) .n{opacity:1;color:#c25a12}
+    .board .empty{margin:0;font-size:15px;opacity:.8;grid-column:1/-1}
+    .board .note{margin:6px 0 0;font-size:13px;opacity:.75}
+    .board .av{width:24px;height:24px;border-radius:50%;object-fit:cover;align-self:center;background:#f3c9a8 no-repeat;image-rendering:pixelated}
+    .board span.av{display:block}
+    .fb{display:none;margin-top:10px;border:0;border-radius:14px;background:#1877f2;border-bottom:4px solid #0f5bc4;color:#fff;font:700 15px 'Noto Sans Thai',sans-serif;padding:9px 14px;cursor:pointer;text-decoration:none}
+    .fb.on{display:inline-block}
+    .who{display:none;margin:8px 0 0;font-size:14px}.who.on{display:block}
+    .tips{position:fixed;right:24px;bottom:24px;max-width:calc((100vw - 100dvh*9/16)/2 - 48px);font-size:14px;line-height:1.5;color:#fff3e0}
+    .topbar{display:none}
+    /* จอแคบ (มือถือ): ซ่อนข้อความข้าง ๆ แต่ยังมีปุ่มกลับมุมซ้ายบน */
+    @media (max-aspect-ratio: 3/4){
+      .side,.tips{display:none}
+      .frame{box-shadow:none;height:calc(100dvh - 48px)}
+      body{flex-direction:column;justify-content:flex-start;align-items:center}
+      .topbar{display:flex;align-items:center;width:100%;height:48px;padding:0 10px;padding-top:env(safe-area-inset-top,0px)}
+      .topbar .back{padding:6px 14px;border-radius:16px;font-size:14px}
+    }
+    @media (min-height: 1400px){ .frame{height:92dvh;width:calc(92dvh*9/16);border-radius:24px;overflow:hidden} }
+  </style>
+</head>
+<body>
+  <div class="topbar"><a class="back" href="/">← SoapyApe</a></div>
+  <div class="side">
+    <a class="back" href="/">← SoapyApe</a>
+    <h1>Shabu Sort<small>ชาบู Sort จัดถาดบุฟเฟ่ต์</small></h1>
+    <p>Tap a tray to pick up the top item, then tap another tray to drop it. Fill every tray with one kind of meat, seafood or vegetable to serve the customers. Fewer moves, more stars.</p>
+    <p>แตะถาดเพื่อหยิบชิ้นบนสุด แล้วแตะอีกถาดเพื่อวาง จัดให้แต่ละถาดมีวัตถุดิบชนิดเดียวครบ 4 ชิ้นเพื่อเสิร์ฟลูกค้า ย้ายน้อยยิ่งได้ดาวมาก</p>
+    <div class="board" id="board" aria-live="polite">
+      <h2>Leader Board</h2>
+      <ol id="boardList"><li><span class="n"></span><span class="nm">...</span><span class="sc"></span></li></ol>
+      <p class="note">ผ่านด่านมากสุด 10 อันดับ · ตั้งชื่อได้ที่ปุ่ม “ตารางอันดับ” ในเกม</p>
+    </div>
+    <a class="fb" id="fbLogin" href="/api/fb/start?return=/play/shabu-sort/">เข้าสู่ระบบด้วย Facebook</a>
+    <p class="who" id="fbWho"></p>
+  </div>
+  <div class="frame">
+    <iframe src="game/index.html" title="ชาบู Sort" allow="autoplay; fullscreen" allowfullscreen></iframe>
+  </div>
+  <div class="tips">
+    <p>Progress is saved in this browser. · ความคืบหน้าบันทึกไว้ในเบราว์เซอร์นี้</p>
+  </div>
+  <script>
+  (function(){
+    var list=document.getElementById('boardList'),pid='';
+    try{pid=JSON.parse(localStorage.getItem('shabuSort.pid')||'""')||'';}catch(e){}
+    function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+    function render(d){
+      var top=((d&&d.top)||[]).slice(0,10);
+      if(!top.length){list.innerHTML='<li><p class="empty">ยังไม่มีใครบนตาราง · เป็นคนแรกเลย!</p></li>';return;}
+      list.innerHTML=top.map(function(r,i){
+        var c=Math.max(0,Math.min(7,r.avatar|0));
+        var av=/^[A-Za-z0-9_-]{8,40}$/.test(r.pic||'')?'<img class="av" src="/api/fb/pic/'+r.pic+'" alt="" loading="lazy">':'<span class="av" aria-hidden="true" style="background-image:url(game/img/chefs.png);background-size:48px 192px;background-position:0 '+(-24*c)+'px"></span>';
+        return '<li'+(r.mine?' class="me"':'')+'><span class="n">'+(i+1)+'.</span>'+av+'<span class="nm">'+esc(r.name)+'</span><span class="sc">ด่าน '+(r.level|0)+' · ★'+(r.stars|0)+'</span></li>';
+      }).join('');
+    }
+    function load(){
+      fetch('/api/scores?game=shabu-sort'+(pid?'&id='+encodeURIComponent(pid):''),{cache:'no-store'})
+        .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j};});})
+        .then(function(x){if(!x.ok)throw x.j;render(x.j);})
+        .catch(function(e){list.innerHTML='<li><p class="empty">'+(e&&e.error==='not_configured'?'ตารางอันดับกำลังเตรียมเปิด':'โหลดอันดับไม่ได้ในตอนนี้')+'</p></li>';});
+    }
+    window.addEventListener('message',function(ev){
+      if(ev.origin===location.origin&&ev.data&&ev.data.type==='lb-refresh'){try{pid=JSON.parse(localStorage.getItem('shabuSort.pid')||'""')||pid;}catch(e){}load();}
+    });
+    // Facebook Login: the button shows only once the site is set up (ready) and nobody is logged in
+    function who(){
+      fetch('/api/fb/me',{cache:'no-store'}).then(function(r){return r.json();}).then(function(m){
+        var b=document.getElementById('fbLogin'),w=document.getElementById('fbWho');
+        b.classList.toggle('on',!!(m&&m.ready&&!m.loggedIn));
+        w.classList.toggle('on',!!(m&&m.loggedIn));
+        if(m&&m.loggedIn)w.textContent='เข้าสู่ระบบในชื่อ '+m.name;
+      }).catch(function(){});
+    }
+    window.addEventListener('message',function(ev){if(ev.origin===location.origin&&ev.data&&ev.data.type==='lb-refresh')who();});
+    load();who();setInterval(load,60000);
+  })();
+  </script>
+</body>
+</html>

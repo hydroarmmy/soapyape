@@ -16,6 +16,9 @@
 /play/cozy-cat-nap/game/index.html
   Cache-Control: no-cache
 
+/play/shabu-sort/game/index.html
+  Cache-Control: no-cache
+
 /app-ads.txt
   Content-Type: text/plain; charset=utf-8
   Cache-Control: public, max-age=3600

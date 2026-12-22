@@ -37,6 +37,11 @@ Build command: empty · Output directory: `/` · add custom domain `soapyape.com
   - `_headers` sets `Cache-Control: no-cache` on `game/*` so players always get the newest build (files are revalidated, unchanged ones come back as 304).
   - To update: export "Web" from the Godot project (preset writes `build/web/ng.html`), gzip `ng.wasm` (`gzip -9 -n`), delete the raw `.wasm`, update `GZ_SIZE` in `wasm-gz.js`, copy `web/wasm-gz.js` and `web/leaderboard.js` from the Godot project plus the export into `game/`. If the `.wasm.gz` is unchanged (same Godot version), keep the old file.
 
+- `/play/shabu-sort/` — ชาบู Sort (Shabu Sort), single-file HTML sort puzzle. **Trial: not linked from the homepage or /play/ yet, and `noindex`.** `game/index.html` is the game (also the claude.ai artifact), `game/img/` art, `game/music/` songs.
+  - Leaderboard `GET/POST /api/scores?game=shabu-sort` (table `scores_ss`): level = levels cleared, tie-break = total stars, avatar = chef index 0–7. Players join from the in-game "ตารางอันดับ" button (nickname or Facebook). The game sends at most once every 45 s.
+  - On soapyape.com the game loads AdSense H5 Games Ads (test mode, same as Cozy Cat Nap) and shows SoapyApe promos when no ad is ready; the prototype banner and "ลบโฆษณา" toggle are hidden there.
+  - To list it: add a card to `play/index.html`, a link in `index.html`, an entry in `assets/js/search-data.js`, and remove the `noindex` meta in `play/shabu-sort/index.html`.
+
 ## Privacy pages
 - `/privacy/` — website (keeps the old per-app section for apps already submitted with this URL)
 - `/apps/privacy/` — all mobile apps; one section per app with an anchor (`#hellomonday`, `#hello2days`, `#sawasdee-tamwan`, `#sonavelle`; English: `-en` suffix)

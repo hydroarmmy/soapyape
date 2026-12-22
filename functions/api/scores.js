@@ -8,6 +8,7 @@
 // game = "cozy-cat-combo" (default, table `scores`, tie-break = stars; Facebook players may show their photo)
 //      | "number-garden"  (table `scores_ng`, tie-break = score = best single-level score)
 //      | "cozy-cat-nap"   (table `scores_cn`, level always 1, ranked by best score)
+//      | "shabu-sort"     (table `scores_ss`, level = levels cleared, tie-break = total stars, avatar = chef)
 
 import { sessionPlayer, displayName, scoreId } from '../_lib/fb.js';
 
@@ -17,6 +18,9 @@ const GAMES = {
   // endless game, no levels: level is always 1, so the board is ranked by best score
   // pics: players logged in with Facebook play under their own id ('f_' + key) and may show their picture
   'cozy-cat-nap': { table: 'scores_cn', tie: 'score', maxLevel: 1, tieMax: () => 10000000, pics: true },
+  // sort puzzle with levels: level = levels cleared, ranked by it, then total stars (3 per level at most)
+  // avatars = the chef picked in the game (8 chefs, no hats); Facebook players may show their photo instead
+  'shabu-sort': { table: 'scores_ss', tie: 'stars', maxLevel: 5000, tieMax: (level) => level * 3, avatars: 8, pics: true },
 };
 
 const BAD = /(fuck|shit|bitch|cunt|dick|porn|nazi|rape|เหี้ย|ควย|หี|เย็ด|สัส|ไอ้สัตว์|อีดอก|แม่ง|พ่อมึง|แม่มึง|ชาติหมา|http|www\.|\.com|\.net|\.th|line\s*id|@)/i;
