@@ -12,7 +12,7 @@
 import { sessionPlayer, displayName, scoreId } from '../_lib/fb.js';
 
 const GAMES = {
-  'cozy-cat-combo': { table: 'scores', tie: 'stars', maxLevel: 230, tieMax: (level) => level * 3, avatars: 12, hats: 512, pics: true },
+  'cozy-cat-combo': { table: 'scores', tie: 'stars', maxLevel: 260, tieMax: (level) => level * 3, avatars: 12, hats: 512, pics: true },
   'number-garden': { table: 'scores_ng', tie: 'score', maxLevel: 500, tieMax: () => 10000000, pics: true },
   // endless game, no levels: level is always 1, so the board is ranked by best score
   // pics: players logged in with Facebook play under their own id ('f_' + key) and may show their picture
