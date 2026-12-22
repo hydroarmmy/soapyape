@@ -1010,7 +1010,7 @@ $('newGo').onclick=()=>{sfx.pick();$('newOv').classList.remove('on')};
 // Join with a nickname kept in this browser, or Facebook Login (name + photo, same player on every device).
 // The chosen chef is the picture on the board, unless a Facebook player picks their photo.
 const LB={api:'/api/scores?game=shabu-sort'};
-let lbPid=store.get('pid',''),FB={ready:false,loggedIn:false},lbBoard='level',lbT=0,lbLast=0,delArm=false;
+let lbPid=store.get('pid',''),FB={ready:false,loggedIn:false},lbBoard='level',lbT=0,delArm=false;
 if(!/^[A-Za-z0-9_-]{8,64}$/.test(lbPid)){lbPid=((self.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Math.random()).slice(2)+Date.now().toString(36)+'00000000').replace(/[^A-Za-z0-9_-]/g,'');store.set('pid',lbPid)}
 const LBERR={name_not_allowed:'ชื่อนี้ใช้ไม่ได้ ลองชื่ออื่นนะ',bad_name:'กรอกชื่อก่อนนะ',slow_down:'ส่งบ่อยเกินไป รอสักครู่แล้วลองใหม่',not_configured:'ตารางอันดับยังไม่เปิดใช้งาน',not_logged_in:'หลุดจากระบบแล้ว ลองเข้าสู่ระบบใหม่'};
 const lbErr=e=>LBERR[e&&e.error]||'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง';
@@ -1024,17 +1024,28 @@ function lbSend(force){
   if(!SITE||!joined()||cleared()<1)return Promise.resolve(null);
   const n=lbNow(),o=store.get('lbSent',{});
   if(!force&&n.l===o.l&&n.s===o.s&&n.c===o.c&&n.p===o.p&&n.fb===o.fb)return Promise.resolve(null);
-  lbLast=Date.now();clearTimeout(lbT);lbT=0;
+  clearTimeout(lbT);lbT=0;const now=Date.now();lbTimes=lbTimes.filter(t=>now-t<600000);lbTimes.push(now);store.set('lbTimes',lbTimes);
   return api(LB.api,{id:lbPid,name:store.get('lbName',''),level:n.l,stars:Math.min(n.s,n.l*3),avatar:chef,usePic:n.p})
-    .then(j=>{store.set('lbSent',n);lbTell();lbShowRank(j);return j});
+    .then(j=>{store.set('lbSent',n);lbTell();lbShowRank(j);return j})
+    .catch(e=>{if(!(e&&/^(bad_|name_)/.test(e.error||'')))lbT=setTimeout(()=>{lbT=0;lbSend().catch(()=>{})},60000);throw e});   // network or slow_down: try again in a minute
 }
-// at most one send every 45 s (the server allows 12 per 10 minutes per IP); the newest progress goes out at the end
+let lbTimes=store.get('lbTimes',[]);if(!Array.isArray(lbTimes))lbTimes=[];
+// sends right away while this browser has sent fewer than 8 times in 10 minutes (the server allows 12 per IP),
+// otherwise waits for a free slot; whatever the newest progress is at that moment goes out
 function lbQueue(){
   if(!SITE||!joined())return;
-  clearTimeout(lbT);const wait=Math.max(0,45000-(Date.now()-lbLast));
-  lbT=setTimeout(()=>{lbT=0;lbSend().catch(()=>{})},wait);
+  const now=Date.now();lbTimes=lbTimes.filter(t=>now-t<600000);
+  const wait=lbTimes.length<8?0:lbTimes[lbTimes.length-8]+600000-now+1000;
+  clearTimeout(lbT);lbT=setTimeout(()=>{lbT=0;lbSend().catch(()=>{})},Math.max(50,wait));
 }
-addEventListener('visibilitychange',()=>{if(document.hidden&&lbT)lbSend().catch(()=>{})});
+// leaving with progress not sent yet: one last send that survives the page closing
+function lbFlush(){
+  if(!SITE||!joined()||cleared()<1)return;const n=lbNow(),o=store.get('lbSent',{});
+  if(n.l===o.l&&n.s===o.s&&n.c===o.c&&n.p===o.p&&n.fb===o.fb)return;
+  try{fetch(LB.api,{method:'POST',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({id:lbPid,name:store.get('lbName',''),level:n.l,stars:Math.min(n.s,n.l*3),avatar:chef,usePic:n.p})}).then(r=>{if(r.ok)store.set('lbSent',n)}).catch(()=>{})}catch(e){}
+}
+addEventListener('pagehide',lbFlush);
+addEventListener('visibilitychange',()=>{if(document.hidden)lbFlush()});
 function lbShowRank(j){if(j&&j.me&&$('winOv').classList.contains('on')){$('winLb').hidden=false;$('winLb').textContent=`ตารางอันดับ: #${j.me.rank}`}}
 function winLbLine(){
   const b=$('winLb');b.hidden=true;if(!SITE)return;
@@ -1043,7 +1054,7 @@ function winLbLine(){
 function fbLoad(){
   if(!SITE)return;
   api('/api/fb/me').then(j=>{FB=j||FB;lbRender();
-    if(FB.loggedIn)lbSend().catch(()=>{});   // just came back from Facebook: progress goes on the board under the new identity
+    if(joined())lbSend().catch(()=>{});   // progress made since the last send (or just back from Facebook: under the new identity)
   }).catch(()=>{});
 }
 function avHtml(r){
