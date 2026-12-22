@@ -4,6 +4,8 @@
 window.SOAPYAPE_SEARCH = [
   { title: "Cozy Cat Combo", type: "Game", url: "/play/cozy-cat-combo/", external: false,
     desc: "Cat match-3 puzzle, play in your browser", keywords: ["cat", "match 3", "puzzle", "play online", "แมว", "เกมแมว", "จับคู่", "เล่นออนไลน์"] },
+  { title: "Shabu Feast ชาบูจัดเต็ม", type: "Game", url: "/play/shabu-feast/", external: false,
+    desc: "Hot pot restaurant game, serve orders before customers get hungry", keywords: ["shabu", "hot pot", "restaurant", "cooking", "time management", "pixel", "play online", "ชาบู", "ชาบูจัดเต็ม", "ร้านอาหาร", "เกมทำอาหาร", "เสิร์ฟ", "หม้อไฟ", "เล่นออนไลน์"] },
   { title: "Number Garden สวนตัวเลข", type: "Game", url: "/play/number-garden/", external: false,
     desc: "Number match puzzle, grow a garden through 4 seasons", keywords: ["number", "number match", "puzzle", "garden", "flower", "play online", "สวนตัวเลข", "จับคู่ตัวเลข", "เกมตัวเลข", "ดอกไม้", "เล่นออนไลน์"] },
   { title: "Cozy Farm Fantasy", type: "Asset", url: "https://soapyape.itch.io/cozy-farm-fantasy", external: true,
