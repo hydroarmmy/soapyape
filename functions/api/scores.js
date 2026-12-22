@@ -9,6 +9,7 @@
 //      | "number-garden"  (table `scores_ng`, tie-break = score = best single-level score)
 //      | "cozy-cat-nap"   (table `scores_cn`, level always 1, ranked by best score)
 //      | "shabu-sort"     (table `scores_ss`, level = levels cleared, tie-break = total stars, avatar = chef)
+//      | "shabu-feast"    (table `scores_sf`, level = levels cleared (40 levels), tie-break = total stars)
 
 import { sessionPlayer, displayName, scoreId } from '../_lib/fb.js';
 
@@ -21,6 +22,8 @@ const GAMES = {
   // sort puzzle with levels: level = levels cleared, ranked by it, then total stars (3 per level at most)
   // avatars = the chef picked in the game (8 chefs, no hats); Facebook players may show their photo instead
   'shabu-sort': { table: 'scores_ss', tie: 'stars', maxLevel: 5000, tieMax: (level) => level * 3, avatars: 8, pics: true },
+  // hot pot restaurant (Godot web build): level = levels cleared, then total stars (3 per level at most)
+  'shabu-feast': { table: 'scores_sf', tie: 'stars', maxLevel: 40, tieMax: (level) => level * 3, pics: true },
 };
 
 const BAD = /(fuck|shit|bitch|cunt|dick|porn|nazi|rape|เหี้ย|ควย|หี|เย็ด|สัส|ไอ้สัตว์|อีดอก|แม่ง|พ่อมึง|แม่มึง|ชาติหมา|http|www\.|\.com|\.net|\.th|line\s*id|@)/i;

@@ -41,8 +41,9 @@ Build command: empty · Output directory: `/` · add custom domain `soapyape.com
   - Leaderboard `GET/POST /api/scores?game=shabu-sort` (table `scores_ss`): level = levels cleared, tie-break = total stars, avatar = chef index 0–7. Players join from the in-game "ตารางอันดับ" button (nickname or Facebook). The game sends at most once every 45 s.
   - On soapyape.com the game loads AdSense H5 Games Ads (test mode, same as Cozy Cat Nap) and shows SoapyApe promos when no ad is ready; the prototype banner and "ลบโฆษณา" toggle are hidden there.
 
-- `/play/shabu-feast/` — Shabu Feast ชาบูจัดเต็ม, Godot 4.5.1 web export (portrait). Listed on the homepage, /play/ and in search. `index.html` is the page (game centred 9:16 in an iframe, no leaderboard), `game/` is the export, named `sf` (`sf.html`, `sf.js`, `sf.pck` ...).
+- `/play/shabu-feast/` — Shabu Feast ชาบูจัดเต็ม, Godot 4.5.1 web export (portrait). Listed on the homepage, /play/ and in search. `index.html` is the page (game centred 9:16 in an iframe, Leader Board on the side), `game/` is the export, named `sf` (`sf.html`, `sf.js`, `sf.pck` ...).
   - Same engine build as Number Garden, so `game/sf.wasm.gz` and `sf.js` are Number Garden's `ng.wasm.gz` / `ng.js` (Godot 4.5.1 official, single-threaded); `game/wasm-gz.js` unpacks the gzip in the browser. Only `sf.pck` (the game itself) changes between updates: rebuild it with `--export-pack "Web"` and update `"sf.pck":<bytes>` in `sf.html`'s `GODOT_CONFIG`.
+  - Leaderboard `GET/POST /api/scores?game=shabu-feast` (table `scores_sf`): level = levels cleared (max 40), tie-break = total stars. `game/leaderboard.js` (loaded from `sf.html`) defines `window.SFLB`; the game calls it from `scripts/web_lb.gd`: nickname prompt once before the first game, a "อันดับผู้เล่น" button on the title screen, progress sent after each level won. Facebook login works too (name + photo).
   - On the web the game has no ads at all (ad provider `none`: no "watch ad" buttons, no interstitials) and uses its bundled font (Noto Sans Thai) because the browser cannot see system fonts.
 
 ## Privacy pages
