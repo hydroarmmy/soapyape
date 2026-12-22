@@ -42,6 +42,11 @@ Build command: empty · Output directory: `/` · add custom domain `soapyape.com
   - On soapyape.com the game loads AdSense H5 Games Ads (test mode, same as Cozy Cat Nap) and shows SoapyApe promos when no ad is ready; the prototype banner and "ลบโฆษณา" toggle are hidden there.
   - To list it: add a card to `play/index.html`, a link in `index.html`, an entry in `assets/js/search-data.js`, and remove the `noindex` meta in `play/shabu-sort/index.html`.
 
+- `/play/shabu-feast/` — Shabu Feast ชาบูจัดเต็ม, Godot 4.5.1 web export (portrait). **Trial: not linked from the homepage or /play/ yet, and `noindex`.** `index.html` is the page (game centred 9:16 in an iframe, no leaderboard), `game/` is the export, named `sf` (`sf.html`, `sf.js`, `sf.pck` ...).
+  - Same engine build as Number Garden, so `game/sf.wasm.gz` and `sf.js` are Number Garden's `ng.wasm.gz` / `ng.js` (Godot 4.5.1 official, single-threaded); `game/wasm-gz.js` unpacks the gzip in the browser. Only `sf.pck` (the game itself) changes between updates: rebuild it with `--export-pack "Web"` and update `"sf.pck":<bytes>` in `sf.html`'s `GODOT_CONFIG`.
+  - On the web the game has no ads at all (ad provider `none`: no "watch ad" buttons, no interstitials) and uses its bundled font (Noto Sans Thai) because the browser cannot see system fonts.
+  - To list it: add a card to `play/index.html`, a link in `index.html`, an entry in `assets/js/search-data.js`, and remove the `noindex` meta in `play/shabu-feast/index.html`.
+
 ## Privacy pages
 - `/privacy/` — website (keeps the old per-app section for apps already submitted with this URL)
 - `/apps/privacy/` — all mobile apps; one section per app with an anchor (`#hellomonday`, `#hello2days`, `#sawasdee-tamwan`, `#sonavelle`; English: `-en` suffix)
