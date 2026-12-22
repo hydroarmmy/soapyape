@@ -133,7 +133,14 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;width:100%;max
 .zone .zb b{display:block;font-size:18px;font-weight:600}
 .zone .zb span{font-size:13px;color:var(--soft)}
 .zone .dec{position:absolute;width:44px;height:44px;opacity:.55}
-.zone.pic{background-size:cover!important;background-position:center!important}.zone.pic .dec{display:none}
+.zone.pic .dec{display:none}
+.zone.pic{overflow:visible;background:none!important}
+/* the picture runs 220px past the zone's bottom and fades out over the zone below, so neighbouring zones blend into each other */
+.zone .zpic{position:absolute;left:0;right:0;top:0;height:calc(100% + 220px);background-size:cover;background-position:center;pointer-events:none;
+  -webkit-mask-image:linear-gradient(#000 calc(100% - 220px),transparent);mask-image:linear-gradient(#000 calc(100% - 220px),transparent);opacity:0;transition:opacity .4s}
+.zone .zpic.in{opacity:1}
+.zone.first .zpic{height:100%;-webkit-mask-image:none;mask-image:none}
+.zone .zb{z-index:1}
 .mpath{position:absolute;left:0;top:0;pointer-events:none}
 .node{position:absolute;width:56px;height:56px;border-radius:50%;border:4px solid #fff;background:var(--zc,#d9412b);color:#fff;font-size:19px;font-weight:600;display:grid;place-items:center;box-shadow:0 5px 0 #0003;padding:0}
 .node[disabled]{background:#b9aea4;border-color:#ddd3c9;color:#fff9}
@@ -961,7 +968,7 @@ function drawMap(){
   for(let z=0;z<nz;z++){
     const Z=zoneInfo(z),a=z*10+1,got=Array.from({length:10},(_,i)=>stars[a+i]||0).reduce((x,y)=>x+y,0);
     let dec='';for(let k=0;k<6;k++){const side=k%2,y=120+k*100+(z%3)*20;dec+=`<svg class="dec" viewBox="0 0 44 44" style="${side?'right':'left'}:${8+(k*13%20)}px;top:${y}px">${DEC[Z.d]}</svg>`}
-        h+=`<div class="zone" data-bg="img/m${z%SCENES+1}.webp" style="top:${H-(z+1)*ZH}px;height:${ZH}px;background:${Z.bg}">${dec}<div class="zb" data-z="${z}"><b>${Z.n}</b><span>ด่าน ${a}–${a+9} · ★ ${got}/30</span></div></div>`;
+        h+=`<div class="zone${z===0?' first':''}" data-bg="img/m${z%SCENES+1}.webp" style="top:${H-(z+1)*ZH}px;height:${ZH}px;background:${Z.bg}">${dec}<div class="zb" data-z="${z}"><b>${Z.n}</b><span>ด่าน ${a}–${a+9} · ★ ${got}/30</span></div></div>`;
   }
   const last=nz*10;let d='',dd='';
   for(let l=1;l<=last;l++){const p=pos(l);if(l===1){d=`M${p.x} ${p.y}`;continue}const q=pos(l-1),m=(q.y+p.y)/2,seg=` C${q.x} ${m} ${p.x} ${m} ${p.x} ${p.y}`;d+=seg;if(l<=cur)dd+=seg}
@@ -978,7 +985,7 @@ function drawMap(){
   cv.querySelectorAll('.zb').forEach(b=>{const [x,y]=bannerSpot(+b.dataset.z,b.offsetWidth/2,b.offsetHeight);b.style.left=x+'px';b.style.top=y+'px'});
   // zone pictures load only when they come near the screen
   if(window.zoneIO)zoneIO.disconnect();
-  const showPic=el=>{const u=el.dataset.bg;if(!u)return;el.removeAttribute('data-bg');const im=new Image();im.onload=()=>{el.style.backgroundImage=`url(${u})`;el.classList.add('pic')};im.src=u};
+  const showPic=el=>{const u=el.dataset.bg;if(!u)return;el.removeAttribute('data-bg');const im=new Image();im.onload=()=>{const d=document.createElement('i');d.className='zpic';d.style.backgroundImage=`url(${u})`;el.prepend(d);el.classList.add('pic');requestAnimationFrame(()=>d.classList.add('in'))};im.src=u};
   if('IntersectionObserver' in window){window.zoneIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){zoneIO.unobserve(e.target);showPic(e.target)}}),{root:$('mscroll'),rootMargin:'900px 0px'});cv.querySelectorAll('.zone[data-bg]').forEach(z=>zoneIO.observe(z))}
   else cv.querySelectorAll('.zone[data-bg]').forEach(showPic);
   const total=starTotal();
