@@ -201,3 +201,17 @@ a.thumb:hover img{filter:brightness(1.07)}
 .ranks a:hover{color:#1f5fbf;text-decoration:underline}
 .ranks a:focus-visible{outline:2px solid #1f5fbf;outline-offset:2px}
 
+
+/* ---------- home: intro text under the cards ---------- */
+.intro-box{max-width:920px;margin:3vw auto 0;padding:18px 24px 14px;background:rgba(255,247,230,.92);border:3px solid #b07a4f;border-radius:10px;box-shadow:0 4px 0 #7a4526;color:#4a2a14;font-family:"Kanit","Noto Sans Thai",system-ui,sans-serif}
+.intro-box h2{margin:0 0 6px;font-size:22px;font-weight:600;color:#5a2d14}
+.intro-box h2 span{font-size:15px;font-weight:500;color:#a0714b;margin-left:6px}
+.intro-box p{margin:0 0 10px;font-size:16px;line-height:1.7}
+.intro-box p[lang="en"]{color:#6b5546;font-size:15px}
+.intro-box a{color:#9a4a12;font-weight:500}
+.intro-games{list-style:none;margin:4px 0 8px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px 14px}
+.intro-games a{display:block;padding:6px 10px;background:#fdebc8;border:2px solid #e3c9a1;border-radius:8px;text-decoration:none;color:#4a2a14;font-size:15px}
+.intro-games a:hover{background:#ffe2b0}
+.intro-box .more{margin:0;text-align:right}
+.thumb.icon.about{background:#bfe4ff}
+@media (max-width:899px){.intro-box{margin:4vw 12px 0;padding:14px 16px 10px}}
