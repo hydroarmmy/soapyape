@@ -18,7 +18,7 @@ export const SESSION_DAYS = 180;
 // leaderboard tables that can hold logged-in players (rows with id = 'f_' + pkey).
 // follow: the row's picture follows the player's "show picture" setting right away
 // (Cozy Cat Nap); otherwise the game picks cat or photo itself and only hiding is applied here.
-export const PIC_TABLES = [{ t: 'scores_cn', follow: true }, { t: 'scores', follow: false }, { t: 'scores_ng', follow: true }];
+export const PIC_TABLES = [{ t: 'scores_cn', follow: true }, { t: 'scores', follow: false }, { t: 'scores_ng', follow: true }, { t: 'scores_pt', follow: true }];
 // games that keep a cloud save for logged-in players
 export const SAVE_GAMES = ['cozy-cat-combo', 'number-garden'];
 export const MAX_SAVE = 64 * 1024;

@@ -46,6 +46,11 @@ Build command: empty · Output directory: `/` · add custom domain `soapyape.com
   - Leaderboard `GET/POST /api/scores?game=shabu-feast` (table `scores_sf`): level = levels cleared (max 40), tie-break = total stars. `game/leaderboard.js` (loaded from `sf.html`) defines `window.SFLB`; the game calls it from `scripts/web_lb.gd`: nickname prompt once before the first game, a "อันดับผู้เล่น" button on the title screen, progress sent after each level won. Facebook login works too (name + photo).
   - On the web the game has no ads at all (ad provider `none`: no "watch ad" buttons, no interstitials) and uses its bundled font (Noto Sans Thai) because the browser cannot see system fonts.
 
+- `/play/puifai-town/` — Puifai Town: Animal Claw Shop, 3D claw machine shop game (plain JS + three.js, also the claude.ai artifact). Full screen in both orientations. **Beta: `noindex`, not linked from the homepage, /play/, /games/, search or sitemap yet.**
+  - `game/` is a straight copy of the game's working folder; there is no build step. `three.lib.js` is the bundled three.js, `music/` the shop songs.
+  - Ranking: `functions/api/town.js` (`GET/POST /api/town`, table `scores_pt`), in game `rank.js`. Weekly (Monday 00:00 Bangkok), three leagues by shop size, score = average hearts (happy customers) per in-game day over the last 3-7 days; extra boards for beauty and Legendary prizes. Nothing is sent until the player presses "เข้าร่วมการแข่ง"; "ออกจากตาราง" deletes the player's rows. The board only switches on at soapyape.com and localhost.
+  - To remove a shop: D1 console → `DELETE FROM scores_pt WHERE shop = '...';`
+
 ## Privacy pages
 - `/privacy/` — website (keeps the old per-app section for apps already submitted with this URL)
 - `/apps/privacy/` — all mobile apps; one section per app with an anchor (`#hellomonday`, `#hello2days`, `#sawasdee-tamwan`, `#sonavelle`; English: `-en` suffix)

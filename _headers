@@ -19,6 +19,9 @@
 /play/shabu-sort/game/index.html
   Cache-Control: no-cache
 
+/play/puifai-town/game/*
+  Cache-Control: no-cache
+
 /play/shabu-feast/game/*
   Cache-Control: no-cache
 
