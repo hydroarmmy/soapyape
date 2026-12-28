@@ -11,6 +11,7 @@
   <meta property="og:title" content="Cozy Cat Combo">
   <meta property="og:description" content="Match cute cats, rescue kittens, clear the map. Free browser game by SoapyApe.">
   <meta property="og:image" content="https://www.soapyape.com/assets/thumbs/cozy-cat-combo.png">
+<script>try{var q=location.search;if(/[?&]candy=1/.test(q))localStorage.setItem('meow-candy','1');if(/[?&]candy=0/.test(q))localStorage.removeItem('meow-candy');if(localStorage.getItem('meow-candy')==='1')document.documentElement.classList.add('candy')}catch(e){}</script>
   <style>
     /* desktop: wooden leaderboard board on the left, the game in an ornate frame on the right, cloudy sky behind.
        Narrow screens (phones): only the game, full screen. */
@@ -77,6 +78,20 @@
       .frame{height:100dvh;width:min(100vw,calc(100dvh*9/16));margin:0 auto;padding:0;background:none;border-radius:0}
     }
     .intro .gl a{color:#a0461a;font-weight:700;text-decoration:underline}
+
+    /* candy skin (owner test): painted wooden frames, 9-sliced so the art keeps its corners */
+    html.candy .panel{background:none}
+    html.candy .panel::before{content:"";position:absolute;inset:11cqw;background:#fff4de;border-radius:1.5cqw}
+    html.candy .panel::after{content:"";position:absolute;inset:0;border-style:solid;border-width:12cqw 12.3cqw 11.8cqw 12cqw;border-image:url(ui/c-panel.png?v=1) 140 143 138 140 stretch;pointer-events:none}
+    html.candy .panel .lbfr{position:absolute;left:9%;width:82%;top:27.5%;height:63%;border-style:solid;border-width:22.7cqw 8.02cqw 6.04cqw 11.97cqw;border-image:url(ui/c-lb.png?v=1) 201 71 53 106 stretch;background:#fffaf0;background-clip:padding-box}
+    html.candy .intro{left:14%;width:72%;top:9%;height:17.5%}
+    html.candy .lbhead{left:26.9%;width:47%;top:34.4%;height:6.6%}
+    html.candy .lbhead img{display:none}
+    html.candy .lbhead h2{left:0;width:100%;color:#8a4a1c;text-shadow:0 .2cqh 0 #fff}
+    html.candy .tabs{left:22.5%;width:59%;top:44.2%;height:4.4%}
+    html.candy .list{left:22%;width:60.5%;top:49.5%;height:36.2%}
+    html.candy .foot{left:21%;width:62%;top:86.6%;height:3.4%}
+    html.candy .home{z-index:2}
   </style>
 </head>
 <body>
@@ -88,6 +103,7 @@
       <p>Match 3 cute cats, rescue caged kittens and clear the map through 30 zones and 300 levels.</p>
       <p class="gl"><a href="/games/cozy-cat-combo/">วิธีเล่นและเคล็ดลับ · How to play →</a></p>
     </div>
+    <div class="lbfr"></div>
     <div class="lbhead"><img class="crown" src="ui/crown.png" alt=""><img class="flower" src="ui/flower.png" alt=""><h2 class="px">Leader Board</h2><img class="catic" src="ui/catic.png" alt=""></div>
     <div class="tabs px" id="boardTabs"><button type="button" data-b="level" class="on">ด่านไกลสุด</button><button type="button" data-b="stars">ดาวรวม</button><button type="button" data-b="combo">คอมโบ</button></div>
     <div class="list px" aria-live="polite"><ol id="boardList"><li><span class="n"></span><span></span><span class="nm">...</span><span class="lv"></span></li></ol></div>
